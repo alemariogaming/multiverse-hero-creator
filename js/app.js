@@ -26,6 +26,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let compendiumMode = 'powers';
     let currentSheetScale = 1;
     let customSheetScale = null;
+    let hasWarnedStorageQuota = false;
+
+    function i18nText(key, params, fallback) {
+        return (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t(key, params) : (fallback || key);
+    }
 
     function getRoster() {
         try {
@@ -182,6 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPrint: document.getElementById('btn-print'),
         btnResetSheet: document.getElementById('btn-reset-sheet'),
         btnSettingsOpen: document.getElementById('btn-settings-open'),
+        sheetOverflowWarning: document.getElementById('sheet-overflow-warning'),
 
         // Settings Modal
         settingsModal: document.getElementById('settings-modal'),
@@ -215,7 +221,6 @@ document.addEventListener('DOMContentLoaded', () => {
         valAbilityMax: document.getElementById('val-ability-max'),
         badgeAbilityStatus: document.getElementById('badge-ability-status'),
         abilityPointsBudget: document.getElementById('ability-points-budget'),
-        rulePowersCurrent: document.getElementById('rule-powers-current'),
 
         // Compendium / Bibliothek
         btnOpenPowersCompendium: document.getElementById('btn-open-powers-compendium'),
@@ -223,6 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tagPickerSelect: document.getElementById('tag-picker-select'),
         compendiumModal: document.getElementById('compendium-modal'),
         compendiumTitle: document.getElementById('compendium-modal-title'),
+        compendiumSlotsPill: document.getElementById('compendium-slots-pill'),
         compendiumSearchInput: document.getElementById('compendium-search-input'),
         compendiumFilterSet: document.getElementById('compendium-filter-set'),
         compendiumResultsList: document.getElementById('compendium-results-list'),
@@ -316,9 +322,12 @@ document.addEventListener('DOMContentLoaded', () => {
             ensureCharacterStructure(character);
             const derived = MMRPG_RULES.calculateDerivedStats(character);
 
-            // Basis-Metriken
+            // Basis-Metriken (0 explizit erlauben)
             elements.rank.value = character.rank || 1;
-            elements.karma.value = character.karma || character.rank || 1;
+            const karmaVal = (character.karma !== undefined && character.karma !== null && character.karma !== '') ? character.karma : (character.rank || 1);
+            if (!(document.activeElement === elements.karma && (elements.karma.value === '' || elements.karma.value === '-'))) {
+                elements.karma.value = karmaVal;
+            }
             elements.valHealthMax.textContent = derived.maxHealth;
             elements.drHealth.value = character.damageReductionHealth !== undefined ? character.damageReductionHealth : '—';
             elements.valFocusMax.textContent = derived.maxFocus;
@@ -343,7 +352,6 @@ document.addEventListener('DOMContentLoaded', () => {
             // Regelkonformitäts-Zustand & Notizen synchronisieren
             document.body.classList.toggle('rules-disabled', !ruleCompliance);
             if (elements.toggleRuleCompliance) elements.toggleRuleCompliance.checked = ruleCompliance;
-        if (elements.toggleRuleComplianceSettings) elements.toggleRuleComplianceSettings.checked = ruleCompliance;
             if (elements.toggleRuleComplianceSettings) elements.toggleRuleComplianceSettings.checked = ruleCompliance;
 
             // Regel-Notizen Texte mit dynamischen Werten in aktiver Sprache synchronisieren
@@ -425,27 +433,27 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
                     if (elements.abilityPointsBudget) {
-                        elements.abilityPointsBudget.title = `Budget: ${basePoints} Ability Points (${spentPoints} verteilt, ${basePoints - spentPoints} übrig).`;
+                        elements.abilityPointsBudget.title = i18nText('budget_title_under', { base: basePoints, spent: spentPoints, rem: remaining });
                     }
                 } else if (spentPoints <= allowedPoints) {
                     const traded = spentPoints - basePoints;
                     if (elements.valAbilityMax) elements.valAbilityMax.textContent = `${basePoints}+${traded}`;
                     if (elements.badgeAbilityStatus) {
-                        elements.badgeAbilityStatus.textContent = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('points_traded', { n: traded }) : `✓ +${traded} aus Kräften`;
+                        elements.badgeAbilityStatus.textContent = i18nText('points_traded', { n: traded }, `✓ +${traded} aus Kräften`);
                         elements.badgeAbilityStatus.className = 'points-status-badge status-exact';
                     }
                     if (elements.abilityPointsBudget) {
-                        elements.abilityPointsBudget.title = `${traded} unverbrauchte Kräfte in Ability Points getauscht.`;
+                        elements.abilityPointsBudget.title = i18nText('budget_title_traded', { traded });
                     }
                 } else {
                     const over = spentPoints - allowedPoints;
                     if (elements.valAbilityMax) elements.valAbilityMax.textContent = allowedPoints;
                     if (elements.badgeAbilityStatus) {
-                        elements.badgeAbilityStatus.textContent = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('points_over', { n: over }) : `⚠️ +${over} zu viel!`;
+                        elements.badgeAbilityStatus.textContent = i18nText('points_over', { n: over }, `⚠️ +${over} zu viel!`);
                         elements.badgeAbilityStatus.className = 'points-status-badge status-over';
                     }
                     if (elements.abilityPointsBudget) {
-                        elements.abilityPointsBudget.title = `Punktebudget um ${over} Punkte überschritten!`;
+                        elements.abilityPointsBudget.title = i18nText('budget_title_over', { over });
                     }
                 }
             }
@@ -462,9 +470,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.hair.value = character.hair || '';
                 elements.size.value = character.size || MMRPG_RULES.SIZES[0];
                 elements.distFeatures.value = character.distinguishingFeatures || '';
-                elements.origin.value = character.origin || MMRPG_RULES.ORIGINS[0];
-                elements.occupation.value = character.occupation || MMRPG_RULES.OCCUPATIONS[0];
-                elements.identity.value = character.identity || 'Geheim (Secret Identity)';
+                elements.origin.value = character.origin || '';
+                elements.occupation.value = character.occupation || '';
+                elements.identity.value = character.identity || 'Geheim';
                 elements.base.value = character.base || '';
                 elements.teams.value = character.teams || '';
 
@@ -476,11 +484,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderExtraSpeeds();
             }
 
+            // Helper um laufende Eingaben ("", "-") nicht während des Tippens zu überschreiben
+            const syncNumericField = (el, val) => {
+                if (!el) return;
+                if (document.activeElement === el) {
+                    const cur = el.value.trim();
+                    if (cur === '' || cur === '-') return;
+                }
+                el.value = val;
+            };
+
             // M.A.R.V.E.L. Attribute
             ['melee', 'agility', 'resilience', 'vigilance', 'ego', 'logic'].forEach(key => {
                 const el = elements.abilities[key];
                 if (el) {
-                    el.score.value = derived.scores[key];
+                    syncNumericField(el.score, derived.scores[key]);
                     if (ruleCompliance) {
                         el.score.setAttribute('min', '-3');
                         el.score.setAttribute('max', String(derived.rankLimits.maxAbility));
@@ -489,24 +507,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         el.score.setAttribute('max', '50');
                     }
                     el.defVal.textContent = derived.defenses[key];
-                    el.defBonus.value = character.defenseBonuses[key] || 0;
+                    syncNumericField(el.defBonus, character.defenseBonuses[key] || 0);
                     el.checkVal.textContent = (derived.nonCombatChecks[key] >= 0 ? `+${derived.nonCombatChecks[key]}` : `${derived.nonCombatChecks[key]}`);
-                    el.checkBonus.value = character.nonCombatBonuses[key] || 0;
+                    syncNumericField(el.checkBonus, character.nonCombatBonuses[key] || 0);
                 }
             });
 
             // Damage Multipliers
             elements.damage.melee.disp.textContent = `M-Dice × ${derived.damageMultipliers.melee} + ${derived.scores.melee}`;
-            elements.damage.melee.bonus.value = character.damageBonuses.melee || 0;
+            syncNumericField(elements.damage.melee.bonus, character.damageBonuses.melee || 0);
 
             elements.damage.agility.disp.textContent = `M-Dice × ${derived.damageMultipliers.agility} + ${derived.scores.agility}`;
-            elements.damage.agility.bonus.value = character.damageBonuses.agility || 0;
+            syncNumericField(elements.damage.agility.bonus, character.damageBonuses.agility || 0);
 
             elements.damage.ego.disp.textContent = `M-Dice × ${derived.damageMultipliers.ego} + ${derived.scores.ego}`;
-            elements.damage.ego.bonus.value = character.damageBonuses.ego || 0;
+            syncNumericField(elements.damage.ego.bonus, character.damageBonuses.ego || 0);
 
             elements.damage.logic.disp.textContent = `M-Dice × ${derived.damageMultipliers.logic} + ${derived.scores.logic}`;
-            elements.damage.logic.bonus.value = character.damageBonuses.logic || 0;
+            syncNumericField(elements.damage.logic.bonus, character.damageBonuses.logic || 0);
 
             if (renderLists) {
                 // Texte
@@ -548,7 +566,7 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.extraSpeedsContainer.innerHTML = list.map((item, idx) => `
             <div class="extra-speed-item" data-index="${idx}">
                 <input type="text" class="form-input extra-speed-name" value="${escapeHtml(item.name)}" placeholder="${escapeHtml(namePh)}" style="flex: 2;">
-                <input type="number" class="form-input extra-speed-val" value="${item.value || 0}" min="1" max="500" style="width: 80px;" placeholder="${escapeHtml(valPh)}">
+                <input type="number" class="form-input extra-speed-val" value="${item.value !== undefined && item.value !== null ? item.value : 0}" min="0" max="500" style="width: 80px;" placeholder="${escapeHtml(valPh)}">
                 <div style="display: flex; gap: 3px; align-items: center;">
                     <button class="btn btn-secondary btn-sm btn-move-speed-up" data-index="${idx}" title="${escapeHtml(moveUpTitle)}" ${idx === 0 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▲</button>
                     <button class="btn btn-secondary btn-sm btn-move-speed-down" data-index="${idx}" title="${escapeHtml(moveDownTitle)}" ${idx === list.length - 1 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▼</button>
@@ -561,7 +579,18 @@ document.addEventListener('DOMContentLoaded', () => {
             inp.addEventListener('input', e => { character.speed.extra[idx].name = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
         });
         elements.extraSpeedsContainer.querySelectorAll('.extra-speed-val').forEach((inp, idx) => {
-            inp.addEventListener('input', e => { character.speed.extra[idx].value = parseInt(e.target.value, 10) || 0; saveCharacterLocally(); updatePrintSheet(); });
+            inp.addEventListener('input', e => {
+                const parsed = parseInt(e.target.value, 10);
+                character.speed.extra[idx].value = isNaN(parsed) ? 0 : Math.max(0, parsed);
+                saveCharacterLocally();
+                updatePrintSheet();
+            });
+            inp.addEventListener('blur', e => {
+                const parsed = parseInt(e.target.value, 10);
+                const val = isNaN(parsed) ? 0 : Math.max(0, parsed);
+                character.speed.extra[idx].value = val;
+                e.target.value = val;
+            });
         });
 
         elements.extraSpeedsContainer.querySelectorAll('.btn-move-speed-up').forEach(btn => {
@@ -591,7 +620,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        elements.extraSpeedsContainer.querySelectorAll('.btn-delete-extra-speed').forEach((btn, idx) => {
+        elements.extraSpeedsContainer.querySelectorAll('.btn-delete-extra-speed').forEach(btn => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.index, 10);
                 character.speed.extra.splice(idx, 1);
@@ -657,6 +686,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const cleanSet = (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getCleanSetName)
                 ? MMRPG_COMPENDIUM.getCleanSetName(p.set)
                 : (p.set ? p.set.split('(')[0].trim() : 'Basic');
+            const locP = (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getLocalizedPower)
+                ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang)
+                : p;
+            const displayRange = (locP && locP.range !== undefined) ? locP.range : (p.range || '');
+            const displayEffect = (locP && locP.effect !== undefined) ? locP.effect : (p.effect || '');
 
             return `
             <div class="power-item" data-index="${idx}">
@@ -689,7 +723,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="form-group">
                     <label class="form-label">${escapeHtml(lblRange)}</label>
-                    <input type="text" class="form-input power-range" value="${escapeHtml(p.range || '')}" placeholder="${escapeHtml(phRange)}">
+                    <input type="text" class="form-input power-range" value="${escapeHtml(displayRange)}" placeholder="${escapeHtml(phRange)}">
                 </div>
                 <div style="display: flex; gap: 4px; align-items: center; justify-content: flex-end;">
                     <button class="btn btn-secondary btn-sm btn-move-power-up" data-index="${idx}" title="${escapeHtml(titleUp)}" ${idx === 0 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▲</button>
@@ -698,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="power-desc-full">
                     <label class="form-label" style="margin-bottom: 3px; display: block;">${escapeHtml(lblDesc)}</label>
-                    <textarea class="form-input form-textarea power-effect" rows="3" style="width: 100%;" placeholder="${escapeHtml(phDesc)}">${escapeHtml(p.effect || '')}</textarea>
+                    <textarea class="form-input form-textarea power-effect" rows="3" style="width: 100%;" placeholder="${escapeHtml(phDesc)}">${escapeHtml(displayEffect)}</textarea>
                 </div>
             </div>
             `;
@@ -805,11 +839,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleUp = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('btn_move_up') : 'Nach oben verschieben';
         const titleDown = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('btn_move_down') : 'Nach unten verschieben';
 
-        elements.traitsList.innerHTML = character.traits.map((t, idx) => `
+        const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
+
+        elements.traitsList.innerHTML = character.traits.map((t, idx) => {
+            const locT = (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getLocalizedTrait)
+                ? MMRPG_COMPENDIUM.getLocalizedTrait(t, curLang)
+                : t;
+            const displayDesc = (locT && locT.description !== undefined) ? locT.description : (t.description || '');
+            return `
             <div class="trait-item">
                 <div style="flex: 1;">
                     <input type="text" class="form-input trait-name" value="${escapeHtml(t.name || '')}" placeholder="${escapeHtml(phName)}" style="font-weight: bold; margin-bottom: 4px;">
-                    <textarea class="form-input form-textarea trait-desc" rows="4" placeholder="${escapeHtml(phDesc)}">${escapeHtml(t.description || '')}</textarea>
+                    <textarea class="form-input form-textarea trait-desc" rows="4" placeholder="${escapeHtml(phDesc)}">${escapeHtml(displayDesc)}</textarea>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
                     <div style="display: flex; gap: 3px;">
@@ -819,7 +860,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="btn btn-danger btn-sm btn-delete-trait" data-index="${idx}" title="${escapeHtml(titleDel)}">✕</button>
                 </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
 
         elements.traitsList.querySelectorAll('.trait-name').forEach((input, idx) => {
             input.addEventListener('input', e => { character.traits[idx].name = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
@@ -953,7 +995,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderTags();
                 updatePrintSheet();
                 saveCharacterLocally();
-                showToast(`Tag hinzugefügt.`);
+                showToast(i18nText('toast_tag_added', null, 'Tag hinzugefügt.'));
                 elements.tagPickerSelect.value = '';
             }
         });
@@ -989,6 +1031,9 @@ document.addEventListener('DOMContentLoaded', () => {
             binding.el.addEventListener('input', e => {
                 character[binding.prop] = e.target.value;
                 saveCharacterLocally();
+                if (binding.prop === 'name') {
+                    updateActiveRosterOptionLabel();
+                }
                 updatePrintSheet();
             });
         }
@@ -1035,12 +1080,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
             renderAll();
+            updateActiveRosterOptionLabel();
         });
     }
 
     if (elements.karma) {
         elements.karma.addEventListener('input', e => {
-            character.karma = parseInt(e.target.value, 10) || 1;
+            const raw = e.target.value.trim();
+            if (raw === '' || raw === '-') return;
+            const parsed = parseInt(raw, 10);
+            character.karma = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            saveCharacterLocally();
+            updatePrintSheet();
+        });
+        elements.karma.addEventListener('blur', e => {
+            const parsed = parseInt(e.target.value, 10);
+            const finalVal = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            character.karma = finalVal;
+            e.target.value = finalVal;
             saveCharacterLocally();
             updatePrintSheet();
         });
@@ -1053,35 +1110,56 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Geschwindigkeiten
-    if (elements.speedRun) {
-        elements.speedRun.addEventListener('input', e => {
-            character.speed.run = parseInt(e.target.value, 10) || 5;
+    // Geschwindigkeiten (0 explizit erlaubt, z.B. Swim: 0)
+    const bindSpeedInput = (el, prop, fallbackFn) => {
+        if (!el) return;
+        el.addEventListener('input', e => {
+            const raw = e.target.value.trim();
+            if (raw === '' || raw === '-') return;
+            const parsed = parseInt(raw, 10);
+            if (!isNaN(parsed)) {
+                character.speed[prop] = Math.max(0, parsed);
+                saveCharacterLocally();
+                updatePrintSheet();
+            }
+        });
+        el.addEventListener('blur', e => {
+            const parsed = parseInt(e.target.value, 10);
+            const finalVal = isNaN(parsed) ? fallbackFn() : Math.max(0, parsed);
+            character.speed[prop] = finalVal;
+            e.target.value = finalVal;
             saveCharacterLocally();
             updatePrintSheet();
         });
-    }
-    if (elements.speedClimb) {
-        elements.speedClimb.addEventListener('input', e => {
-            character.speed.climb = parseInt(e.target.value, 10) || character.speed.run;
-            saveCharacterLocally();
-            updatePrintSheet();
+    };
+
+    bindSpeedInput(elements.speedRun, 'run', () => 5);
+    bindSpeedInput(elements.speedClimb, 'climb', () => character.speed.run);
+    bindSpeedInput(elements.speedJump, 'jump', () => character.speed.run);
+    bindSpeedInput(elements.speedSwim, 'swim', () => 0);
+
+    // Helper für Bonus-Eingabefelder (erlaubt Leeren und negative Eingaben während des Tippens)
+    const bindBonusInput = (el, targetObj, key) => {
+        if (!el) return;
+        el.addEventListener('input', e => {
+            const raw = e.target.value.trim();
+            if (raw === '' || raw === '-') {
+                targetObj[key] = 0;
+                renderAll(false);
+                return;
+            }
+            const parsed = parseInt(raw, 10);
+            targetObj[key] = isNaN(parsed) ? 0 : parsed;
+            renderAll(false);
         });
-    }
-    if (elements.speedJump) {
-        elements.speedJump.addEventListener('input', e => {
-            character.speed.jump = parseInt(e.target.value, 10) || character.speed.run;
-            saveCharacterLocally();
-            updatePrintSheet();
+        el.addEventListener('blur', e => {
+            const parsed = parseInt(e.target.value, 10);
+            const finalVal = isNaN(parsed) ? 0 : parsed;
+            targetObj[key] = finalVal;
+            e.target.value = finalVal;
+            renderAll(false);
         });
-    }
-    if (elements.speedSwim) {
-        elements.speedSwim.addEventListener('input', e => {
-            character.speed.swim = parseInt(e.target.value, 10) || 2;
-            saveCharacterLocally();
-            updatePrintSheet();
-        });
-    }
+    };
 
     // M.A.R.V.E.L. Inputs (Score, Def-Bonus, Check-Bonus)
     ['melee', 'agility', 'resilience', 'vigilance', 'ego', 'logic'].forEach(key => {
@@ -1089,7 +1167,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item) {
             if (item.score) {
                 item.score.addEventListener('input', e => {
-                    let val = parseInt(e.target.value, 10);
+                    const raw = e.target.value.trim();
+                    if (raw === '' || raw === '-') {
+                        character.abilities[key] = 0;
+                        renderAll(false);
+                        return;
+                    }
+
+                    let val = parseInt(raw, 10);
                     if (isNaN(val)) val = 0;
 
                     if (ruleCompliance) {
@@ -1107,16 +1192,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (val > currentVal) {
                             if (val > maxAbility) {
                                 val = Math.min(val, maxAbility);
-                                showToast(`Rang ${rank}: Maximaler Attribut-Wert ist ${maxAbility}!`);
+                                e.target.value = val;
+                                showToast(i18nText('toast_ability_max', { rank, max: maxAbility }));
                             }
                             if (val > budgetCap) {
                                 val = Math.max(currentVal, budgetCap);
-                                showToast(`Punktebudget für Rang ${rank} erreicht (${limits.allowedAbilityPoints} Ability Points)!`);
+                                e.target.value = val;
+                                showToast(i18nText('toast_ability_budget', { rank, points: limits.allowedAbilityPoints }));
                             }
                         } else if (val < currentVal) {
                             if (val < -3) {
                                 val = -3;
-                                showToast(`Minimaler Attribut-Wert ist -3 laut offiziellem Regelwerk.`);
+                                e.target.value = val;
+                                showToast(i18nText('toast_ability_min'));
                             }
                         }
                     }
@@ -1124,29 +1212,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     character.abilities[key] = val;
                     renderAll(false);
                 });
-            }
-            if (item.defBonus) {
-                item.defBonus.addEventListener('input', e => {
-                    character.defenseBonuses[key] = parseInt(e.target.value, 10) || 0;
+
+                item.score.addEventListener('blur', e => {
+                    const parsed = parseInt(e.target.value, 10);
+                    const finalVal = isNaN(parsed) ? 0 : parsed;
+                    character.abilities[key] = finalVal;
+                    e.target.value = finalVal;
                     renderAll(false);
                 });
             }
-            if (item.checkBonus) {
-                item.checkBonus.addEventListener('input', e => {
-                    character.nonCombatBonuses[key] = parseInt(e.target.value, 10) || 0;
-                    renderAll(false);
-                });
-            }
+            bindBonusInput(item.defBonus, character.defenseBonuses, key);
+            bindBonusInput(item.checkBonus, character.nonCombatBonuses, key);
         }
     });
 
     // Damage Multiplier Boni
     ['melee', 'agility', 'ego', 'logic'].forEach(key => {
         if (elements.damage && elements.damage[key] && elements.damage[key].bonus) {
-            elements.damage[key].bonus.addEventListener('input', e => {
-                character.damageBonuses[key] = parseInt(e.target.value, 10) || 0;
-                renderAll(false);
-            });
+            bindBonusInput(elements.damage[key].bonus, character.damageBonuses, key);
         }
     });
 
@@ -1172,7 +1255,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elements.btnThemeToggle) {
         elements.btnThemeToggle.addEventListener('click', () => {
             applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-            showToast(`Design gewechselt zu ${currentTheme === 'light' ? 'Hell' : 'Dunkel'}.`);
+            const themeName = i18nText(currentTheme === 'light' ? 'theme_light' : 'theme_dark');
+            showToast(i18nText('toast_theme_changed', { theme: themeName }));
         });
     }
 
@@ -1187,7 +1271,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (elements.togglePowerDescEditor) elements.togglePowerDescEditor.checked = showPowerDescriptions;
         if (elements.togglePowerDescPreview) elements.togglePowerDescPreview.checked = showPowerDescriptions;
         updatePrintSheet();
-        showToast(showPowerDescriptions ? "Erklärungen auf Druckbogen aktiviert." : "Erklärungen auf Druckbogen ausgeblendet.");
+        showToast(i18nText(showPowerDescriptions ? 'toast_power_desc_on' : 'toast_power_desc_off'));
     }
 
     if (elements.togglePowerDescEditor) {
@@ -1395,7 +1479,7 @@ document.addEventListener('DOMContentLoaded', () => {
                          ============================================== -->
                     <div class="col-left">
                         <!-- Portrait Box mit interaktiven Zieh-Griffen -->
-                        <div class="official-portrait-box" id="official-portrait-box" title="Klicken zum Ändern, Ziehen an Ecken/Kanten zum Skalieren">
+                        <div class="official-portrait-box" id="official-portrait-box" title="${escapeHtml(i18nText('ph_portrait_hover_change', null, '📷 Bild ändern'))}">
                             ${pUrl ? `
                                 <img id="official-portrait-img" src="${escapeHtml(pUrl)}" alt="${escapeHtml(character.name || 'Held')}">
                                 <div class="portrait-overlay-hint no-print">${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_portrait_hover_change') : '📷 Bild ändern'}</div>
@@ -1551,7 +1635,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <!-- Karma -->
                             <div class="badge-card">
                                 <div class="badge-card-title">KARMA</div>
-                                <div class="badge-card-value">${character.karma || derived.rank}</div>
+                                <div class="badge-card-value">${(character.karma !== undefined && character.karma !== null && character.karma !== '') ? character.karma : derived.rank}</div>
                             </div>
                             <!-- Health + DR -->
                             <div class="badge-card">
@@ -1708,6 +1792,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const portraitBox = elements.printSheet.querySelector('#official-portrait-box');
         if (portraitBox) {
+            const portraitImg = portraitBox.querySelector('#official-portrait-img');
+            if (portraitImg) {
+                portraitImg.addEventListener('error', () => {
+                    portraitImg.style.display = 'none';
+                    if (!portraitBox.querySelector('.portrait-broken-fallback')) {
+                        const fallbackEl = document.createElement('div');
+                        fallbackEl.className = 'portrait-placeholder portrait-broken-fallback';
+                        fallbackEl.innerHTML = `<span style="font-size: 16pt; line-height: 1; display: block; margin-bottom: 3px;">⚠️</span><strong>${escapeHtml(character.name || i18nText('lbl_unnamed_char', null, 'Held'))}</strong><br><span style="font-size: 6.5pt; color: #b91c1c;">${escapeHtml(i18nText('ph_portrait_click', null, '[ Bild einfügen ]'))}</span>`;
+                        portraitBox.insertBefore(fallbackEl, portraitBox.firstChild);
+                    }
+                });
+            }
             portraitBox.addEventListener('click', (e) => {
                 if (isPortraitDragging || e.target.closest('.portrait-resize-handle')) {
                     return;
@@ -1717,6 +1813,7 @@ document.addEventListener('DOMContentLoaded', () => {
             initPortraitDragResize(portraitBox);
         }
         updatePortraitControls();
+        requestAnimationFrame(() => checkPrintOverflow());
 
         } catch (err) {
             console.error("Fehler beim Aktualisieren des Druckbogens:", err);
@@ -1807,7 +1904,40 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Bilddatei vom Computer hochladen
+    // Bilddatei vom Computer hochladen (mit automatischer Canvas-Komprimierung für LocalStorage)
+    function compressImageDataUrl(rawDataUrl, maxDim = 640, callback) {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const srcW = img.naturalWidth || maxDim;
+                const srcH = img.naturalHeight || maxDim;
+                const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+                const dstW = Math.max(1, Math.round(srcW * scale));
+                const dstH = Math.max(1, Math.round(srcH * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = dstW;
+                canvas.height = dstH;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    callback(rawDataUrl);
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, dstW, dstH);
+                const webpUrl = canvas.toDataURL('image/webp', 0.85);
+                if (webpUrl && webpUrl.startsWith('data:image/webp') && webpUrl.length < rawDataUrl.length) {
+                    callback(webpUrl);
+                    return;
+                }
+                const jpegUrl = canvas.toDataURL('image/jpeg', 0.85);
+                callback((jpegUrl && jpegUrl.length < rawDataUrl.length) ? jpegUrl : rawDataUrl);
+            } catch (err) {
+                callback(rawDataUrl);
+            }
+        };
+        img.onerror = () => callback(rawDataUrl);
+        img.src = rawDataUrl;
+    }
+
     if (elements.btnUploadPortrait && elements.portraitFileInput) {
         elements.btnUploadPortrait.addEventListener('click', () => {
             elements.portraitFileInput.click();
@@ -1818,18 +1948,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!file) return;
 
             if (!file.type.startsWith('image/')) {
-                showToast("Bitte wähle eine Bilddatei aus (PNG, JPG, WebP).");
+                showToast(i18nText('toast_invalid_image_type'));
+                e.target.value = '';
                 return;
             }
 
             const reader = new FileReader();
             reader.onload = evt => {
-                const dataUrl = evt.target.result;
-                if (!character.portrait) character.portrait = {};
-                character.portrait.url = dataUrl;
-                saveCharacterLocally();
-                updatePrintSheet();
-                showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_uploaded') : "Charakterbild hochgeladen!");
+                const rawDataUrl = evt.target.result;
+                compressImageDataUrl(rawDataUrl, 640, (finalUrl) => {
+                    if (!character.portrait) character.portrait = {};
+                    character.portrait.url = finalUrl;
+                    saveCharacterLocally();
+                    updatePrintSheet();
+                    showToast(i18nText('toast_portrait_uploaded'));
+                });
             };
             reader.readAsDataURL(file);
             e.target.value = '';
@@ -1922,6 +2055,36 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     // 9. Umschalten zwischen Editor und Bogen-Vorschau + Mobil-Zoom
     // -------------------------------------------------------------------------
+    function checkPrintOverflow() {
+        if (!elements.sheetOverflowWarning || !elements.printSheet) return;
+        const isPreview = elements.printSheet.classList.contains('preview-mode');
+        if (!isPreview) {
+            elements.sheetOverflowWarning.style.display = 'none';
+            return;
+        }
+        const sheet = elements.printSheet.querySelector('.official-sheet');
+        if (!sheet) {
+            elements.sheetOverflowWarning.style.display = 'none';
+            return;
+        }
+        const boxes = [
+            elements.printSheet,
+            sheet,
+            sheet.querySelector('.col-left'),
+            sheet.querySelector('.col-middle'),
+            sheet.querySelector('.col-right'),
+            sheet.querySelector('.official-powers-box'),
+            sheet.querySelector('.official-bio-box')
+        ];
+        const hasOverflow = boxes.some(el => el && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 4);
+        if (hasOverflow) {
+            elements.sheetOverflowWarning.textContent = i18nText('sheet_overflow_warning');
+            elements.sheetOverflowWarning.style.display = 'block';
+        } else {
+            elements.sheetOverflowWarning.style.display = 'none';
+        }
+    }
+
     function updateSheetScale() {
         if (!elements.printSheet || !elements.sheetPreviewWrapper || !elements.sheetZoomStage) return;
         const isPreview = elements.printSheet.classList.contains('preview-mode');
@@ -1933,6 +2096,7 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.sheetZoomStage.style.width = '';
             elements.sheetZoomStage.style.height = '';
             currentSheetScale = 1;
+            checkPrintOverflow();
             return;
         }
 
@@ -1950,6 +2114,7 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.sheetZoomStage.style.width = '';
             elements.sheetZoomStage.style.height = '';
             if (elements.previewZoomBar) elements.previewZoomBar.style.display = 'none';
+            checkPrintOverflow();
             return;
         }
 
@@ -1977,6 +2142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.btnZoomFit.classList.toggle('btn-primary', isFit);
             elements.btnZoomFit.classList.toggle('btn-secondary', !isFit);
         }
+        checkPrintOverflow();
     }
 
     if (elements.btnZoomFit) {
@@ -2051,22 +2217,32 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     // 11. Speichern, Laden, JSON-Export & Code-Share
     // -------------------------------------------------------------------------
-    function saveCharacterLocally() {
+    function safeSaveToStorage(key, serialized) {
         try {
-            localStorage.setItem('mmrpg_current_character', JSON.stringify(character));
-            if (character && character.id) {
-                let roster = getRoster();
-                const idx = roster.findIndex(item => item.id === character.id);
-                if (idx >= 0) {
-                    roster[idx].name = character.name || 'Unbenannter Held';
-                    roster[idx].rank = character.rank || 1;
-                    roster[idx].updatedAt = Date.now();
-                    roster[idx].data = JSON.parse(JSON.stringify(character));
-                    localStorage.setItem('mmrpg_saved_roster', JSON.stringify(roster));
-                }
-            }
+            localStorage.setItem(key, serialized);
+            return true;
         } catch (e) {
             console.error("Fehler beim lokalen Speichern:", e);
+            if (!hasWarnedStorageQuota) {
+                hasWarnedStorageQuota = true;
+                showToast(i18nText('toast_storage_full'));
+            }
+            return false;
+        }
+    }
+
+    function saveCharacterLocally() {
+        safeSaveToStorage('mmrpg_current_character', JSON.stringify(character));
+        if (character && character.id) {
+            let roster = getRoster();
+            const idx = roster.findIndex(item => item.id === character.id);
+            if (idx >= 0) {
+                roster[idx].name = (character.name && character.name.trim()) ? character.name : i18nText('lbl_unnamed_hero');
+                roster[idx].rank = character.rank || 1;
+                roster[idx].updatedAt = Date.now();
+                roster[idx].data = JSON.parse(JSON.stringify(character));
+                safeSaveToStorage('mmrpg_saved_roster', JSON.stringify(roster));
+            }
         }
     }
 
@@ -2089,7 +2265,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const existingIdx = roster.findIndex(item => item.id === char.id);
         const heroRecord = {
             id: char.id,
-            name: char.name || 'Unbenannter Held',
+            name: (char.name && char.name.trim()) ? char.name : i18nText('lbl_unnamed_hero'),
             rank: char.rank || 1,
             updatedAt: Date.now(),
             data: JSON.parse(JSON.stringify(char))
@@ -2101,13 +2277,17 @@ document.addEventListener('DOMContentLoaded', () => {
             roster.unshift(heroRecord);
         }
 
-        try {
-            localStorage.setItem('mmrpg_saved_roster', JSON.stringify(roster));
-        } catch (e) {
-            console.error("Fehler beim Roster-Speichern:", e);
-        }
-
+        safeSaveToStorage('mmrpg_saved_roster', JSON.stringify(roster));
         populateRosterDropdown();
+    }
+
+    function updateActiveRosterOptionLabel() {
+        if (!elements.presetSelect || !character || !character.id) return;
+        const opt = Array.from(elements.presetSelect.options).find(o => o.value === character.id);
+        if (opt) {
+            const heroName = (character.name && character.name.trim()) ? character.name : i18nText('lbl_unnamed_char');
+            opt.textContent = `${heroName} (Rank ${character.rank || 1})`;
+        }
     }
 
     function populateRosterDropdown() {
@@ -2115,17 +2295,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const roster = getRoster();
         const currentId = character ? character.id : '';
 
-        const defaultLabel = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('preset_default') : '★ Helden-Verwaltung...';
-        const blankLabel = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('preset_blank') : '+ Neues leeres Blatt (Rank 1)';
+        const defaultLabel = i18nText('preset_default', null, '★ Helden-Verwaltung...');
+        const blankLabel = i18nText('preset_blank', null, '+ Neues leeres Blatt (Rank 1)');
+        const optgroupLabel = i18nText('roster_optgroup_label', { count: roster.length }, `Gespeicherte Helden (${roster.length})`);
+        const fallbackCharName = i18nText('lbl_unnamed_char', null, 'Held');
 
         let html = `<option value="">${escapeHtml(defaultLabel)}</option>`;
         html += `<option value="blank">${escapeHtml(blankLabel)}</option>`;
 
         if (roster.length > 0) {
-            html += `<optgroup label="Gespeicherte Helden (${roster.length})">`;
+            html += `<optgroup label="${escapeHtml(optgroupLabel)}">`;
             roster.forEach(item => {
                 const isSelected = item.id === currentId ? 'selected' : '';
-                html += `<option value="${escapeHtml(item.id)}" ${isSelected}>${escapeHtml(item.name || 'Held')} (Rank ${item.rank || 1})</option>`;
+                html += `<option value="${escapeHtml(item.id)}" ${isSelected}>${escapeHtml(item.name || fallbackCharName)} (Rank ${item.rank || 1})</option>`;
             });
             html += `</optgroup>`;
         }
@@ -2227,17 +2409,18 @@ document.addEventListener('DOMContentLoaded', () => {
             saveCharacterLocally();
 
             const fileName = (character.name ? character.name.toLowerCase().replace(/[^a-z0-9]/g, '_') : 'hero') + '_sheet.json';
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(character, null, 2));
+            const jsonStr = JSON.stringify(character, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            const blobUrl = URL.createObjectURL(blob);
             const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", fileName);
+            downloadAnchor.setAttribute('href', blobUrl);
+            downloadAnchor.setAttribute('download', fileName);
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
-            const saveToast = (typeof MMRPG_I18N !== 'undefined')
-                ? MMRPG_I18N.t('toast_saved', { name: character.name || 'Held' })
-                : `Charakter "${character.name || 'Held'}" im Browser gesichert & als Datei exportiert!`;
+            const saveToast = i18nText('toast_saved', { name: character.name || i18nText('lbl_unnamed_char') });
             showToast(saveToast);
         });
     }
@@ -2263,12 +2446,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         saveToRoster(character);
                         saveCharacterLocally();
                         renderAll();
-                        showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_loaded', { name: character.name || 'Charakter' }) : `"${character.name || 'Charakter'}" erfolgreich geladen!`);
+                        showToast(i18nText('toast_loaded', { name: character.name || i18nText('lbl_unnamed_char') }));
                     } else {
-                        alert("Ungültige Charakterdatei!");
+                        alert(i18nText('alert_invalid_json'));
                     }
                 } catch (err) {
-                    alert("Fehler beim Lesen der Datei: " + err.message);
+                    alert(i18nText('alert_read_error', { error: err.message }));
                 }
             };
             reader.readAsText(file);
@@ -2310,6 +2493,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     compendiumMode = 'powers';
 
+    function updateCompendiumSlotsPill() {
+        if (!elements.compendiumSlotsPill || typeof MMRPG_RULES === 'undefined') return;
+        const limits = MMRPG_RULES.calculateRuleLimits(character);
+        if (compendiumMode === 'powers') {
+            elements.compendiumSlotsPill.textContent = `${limits.actualPowers} / ${limits.allowedPowers}`;
+            elements.compendiumSlotsPill.className = `compendium-slots-pill${limits.actualPowers > limits.allowedPowers ? ' pill-over' : ''}`;
+        } else {
+            elements.compendiumSlotsPill.textContent = `${limits.actualTraits} / ${limits.allowedTraits}`;
+            elements.compendiumSlotsPill.className = `compendium-slots-pill${limits.actualTraits > limits.allowedTraits ? ' pill-over' : ''}`;
+        }
+    }
+
     function openCompendium(mode) {
         compendiumMode = mode;
         elements.compendiumSearchInput.value = '';
@@ -2331,6 +2526,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const searchTraitsPh = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_search_traits_ph') : '🔍 Suchen nach Trait (z.B. Reflexes, Senses, Combat)...';
             elements.compendiumSearchInput.placeholder = searchTraitsPh;
         }
+        updateCompendiumSlotsPill();
         renderCompendiumResults();
         elements.compendiumModal.classList.add('active');
         elements.compendiumSearchInput.focus();
@@ -2338,10 +2534,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderCompendiumResults() {
         if (typeof MMRPG_COMPENDIUM === 'undefined') return;
+        updateCompendiumSlotsPill();
+        const prevScrollTop = elements.compendiumResultsList.scrollTop;
         const query = (elements.compendiumSearchInput.value || '').trim().toLowerCase();
         const setFilter = elements.compendiumFilterSet ? elements.compendiumFilterSet.value : '';
         const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
         const addBtnText = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('btn_add_compendium') : '+ Hinzufügen';
+        const alreadyAddedTxt = i18nText('compendium_already_added', null, '✓ Gewählt');
 
         if (compendiumMode === 'powers') {
             let list = MMRPG_COMPENDIUM.POWERS || [];
@@ -2367,19 +2566,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const ownedPowers = new Set((character.powers || []).map(p => (p.name || '').trim().toLowerCase()));
+
             elements.compendiumResultsList.innerHTML = list.map((p, idx) => {
                 const loc = (typeof MMRPG_COMPENDIUM.getLocalizedPower === 'function') ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang) : p;
                 const costTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_cost', { cost: p.cost }) : `Kosten: ${p.cost} Fokus`;
                 const rangeTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_range', { range: loc.range }) : `Reichweite: ${loc.range}`;
+                const isAdded = ownedPowers.has((p.name || '').trim().toLowerCase());
 
                 return `
                 <div class="compendium-item-card">
                     <div class="compendium-item-info">
                         <div class="compendium-item-title">
                             ${escapeHtml(p.name)}
+                            ${isAdded ? `<span class="compendium-badge added-badge">${escapeHtml(alreadyAddedTxt)}</span>` : ''}
                             <span class="compendium-badge set-badge">${escapeHtml(loc.set)}</span>
                             <span class="compendium-badge action-badge">${escapeHtml(loc.action)}</span>
-                            <span class="compendium-badge" style="color: #60a5fa;">${escapeHtml(costTxt)}</span>
+                            <span class="compendium-badge cost-badge">${escapeHtml(costTxt)}</span>
                             <span class="compendium-badge">${escapeHtml(rangeTxt)}</span>
                         </div>
                         <div class="compendium-item-desc">${escapeHtml(loc.effect)}</div>
@@ -2390,6 +2593,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 `;
             }).join('');
+
+            elements.compendiumResultsList.scrollTop = prevScrollTop;
 
             elements.compendiumResultsList.querySelectorAll('.btn-compendium-add').forEach((btn, idx) => {
                 btn.addEventListener('click', () => {
@@ -2413,6 +2618,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         effect: loc.effect || powerToAdd.effect
                     });
                     renderAll();
+                    renderCompendiumResults();
                     showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_power_added') : `"${powerToAdd.name}" hinzugefügt!`);
                 });
             });
@@ -2435,15 +2641,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const officialTraitBadge = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_official_trait') : 'Offizieller Trait';
+            const ownedTraits = new Set((character.traits || []).map(t => (t.name || '').trim().toLowerCase()));
 
             elements.compendiumResultsList.innerHTML = list.map((t, idx) => {
                 const loc = (typeof MMRPG_COMPENDIUM.getLocalizedTrait === 'function') ? MMRPG_COMPENDIUM.getLocalizedTrait(t, curLang) : t;
+                const isAdded = ownedTraits.has((t.name || '').trim().toLowerCase());
                 return `
                 <div class="compendium-item-card">
                     <div class="compendium-item-info">
                         <div class="compendium-item-title">
                             ${escapeHtml(t.name)}
-                            <span class="compendium-badge" style="color: var(--marvel-gold);">${escapeHtml(officialTraitBadge)}</span>
+                            ${isAdded ? `<span class="compendium-badge added-badge">${escapeHtml(alreadyAddedTxt)}</span>` : ''}
+                            <span class="compendium-badge trait-badge">${escapeHtml(officialTraitBadge)}</span>
                         </div>
                         <div class="compendium-item-desc">${escapeHtml(loc.description)}</div>
                     </div>
@@ -2453,6 +2662,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 `;
             }).join('');
+
+            elements.compendiumResultsList.scrollTop = prevScrollTop;
 
             elements.compendiumResultsList.querySelectorAll('.btn-compendium-add-trait').forEach((btn, idx) => {
                 btn.addEventListener('click', () => {
@@ -2472,6 +2683,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         description: loc.description || traitToAdd.description
                     });
                     renderAll();
+                    renderCompendiumResults();
                     showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_trait_added') : `Trait "${traitToAdd.name}" hinzugefügt!`);
                 });
             });
@@ -2499,6 +2711,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (elements.compendiumModal && elements.compendiumModal.classList.contains('active')) {
+            elements.compendiumModal.classList.remove('active');
+        }
+        if (elements.settingsModal && elements.settingsModal.classList.contains('active')) {
+            elements.settingsModal.classList.remove('active');
+        }
+        if (elements.languageWelcomeModal && elements.languageWelcomeModal.classList.contains('active')) {
+            try {
+                localStorage.setItem('mmrpg_lang_chosen', 'true');
+            } catch (err) {}
+            elements.languageWelcomeModal.classList.remove('active');
+        }
+    });
+
     // -------------------------------------------------------------------------
     // 12. Blatt zurücksetzen
     // -------------------------------------------------------------------------
@@ -2523,6 +2751,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function ensureCharacterStructure(char) {
         if (!char) return;
         if (!char.id || char.id === 'char-spiderman') char.id = 'char-' + Date.now();
+        if (char.identity === 'Secret Identity' || !char.identity) char.identity = 'Geheim';
+        if (char.identity === 'Public Identity') char.identity = 'Öffentlich';
         if (!char.abilities) char.abilities = { melee: 1, agility: 1, resilience: 1, vigilance: 1, ego: 1, logic: 0 };
         // Kompatibilität might -> melee
         if (char.abilities.melee === undefined && char.abilities.might !== undefined) {
@@ -2591,7 +2821,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!toggleBtn) {
                 toggleBtn = document.createElement('button');
                 toggleBtn.className = 'section-toggle-btn';
-                toggleBtn.title = 'Bereich ein-/ausklappen';
+                toggleBtn.title = i18nText('section_toggle_title', null, 'Bereich ein-/ausklappen');
                 toggleBtn.type = 'button';
                 toggleBtn.innerHTML = '▾';
                 header.appendChild(toggleBtn);
@@ -2675,6 +2905,12 @@ document.addEventListener('DOMContentLoaded', () => {
         populateDropdowns();
         renderAll(true);
         populateRosterDropdown();
+        document.querySelectorAll('.section-toggle-btn').forEach(btn => {
+            btn.title = i18nText('section_toggle_title', null, 'Bereich ein-/ausklappen');
+        });
+        if (elements.compendiumModal && elements.compendiumModal.classList.contains('active')) {
+            renderCompendiumResults();
+        }
     };
 
     applyTheme(currentTheme);

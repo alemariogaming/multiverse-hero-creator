@@ -13,7 +13,7 @@ const SAMPLE_CHARACTERS = {
         karma: 1,
         origin: "Special Training",
         occupation: "Adventurer",
-        identity: "Secret Identity",
+        identity: "Geheim",
         base: "",
         teams: "",
         

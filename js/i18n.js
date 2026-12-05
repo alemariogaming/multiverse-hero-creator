@@ -111,6 +111,7 @@ const MMRPG_I18N = {
             compendium_cost: "Kosten: {cost} Fokus",
             compendium_range: "Reichweite: {range}",
             compendium_official_trait: "Offizieller Trait",
+            compendium_already_added: "✓ Gewählt",
 
             // Heldenverwaltung Löschen
             btn_delete_hero_title: "Ausgewählten Helden löschen",
@@ -137,6 +138,7 @@ const MMRPG_I18N = {
             section_1_title: "Attribute, Verteidigung & Checks",
             section_2_title: "Schadensmultiplikatoren",
             section_2_formula: "Formel: [M-Dice] × Multiplikator + Ability Score",
+            lbl_multiplier_bonus: "Multiplikator-Bonus:",
             section_3_title: "Fortbewegung & Geschwindigkeiten",
             btn_add_speed: "+ Neue Fortbewegung",
             section_4_title: "Helden-Identität & Physische Details",
@@ -150,6 +152,7 @@ const MMRPG_I18N = {
             btn_add_tag: "+ Neuer Tag",
             tag_picker_default: "★ Tag aus Liste wählen...",
             section_7_title: "Biografie & Persönlichkeit",
+            section_toggle_title: "Bereich ein-/ausklappen",
 
             // Formular-Labels
             lbl_hero_name: "Heldenname",
@@ -211,7 +214,14 @@ const MMRPG_I18N = {
             points_traded: "✓ +{n} aus Kräften",
             points_over: "⚠️ +{n} zu viel!",
             points_free: "Freier Modus",
+            lbl_points_prefix: "Punkte:",
             points_budget_title: "Punkte: {spent} / {max}",
+            budget_title_under: "Budget: {base} Ability Points ({spent} verteilt, {rem} übrig).",
+            budget_title_traded: "{traded} unverbrauchte Kräfte in Ability Points getauscht.",
+            budget_title_over: "Punktebudget um {over} Punkte überschritten!",
+            roster_optgroup_label: "Gespeicherte Helden ({n})",
+            lbl_unnamed_hero: "Unbenannter Held",
+            lbl_unnamed_char: "Charakter",
 
             // Modals
             modal_compendium_title: "📖 Offizielle Bibliothek",
@@ -243,6 +253,18 @@ const MMRPG_I18N = {
             prompt_image_url: "Internet-Adresse (URL) des Heldenbildes eingeben:",
             confirm_reset: "Möchtest du das gesamte Charakterblatt zurücksetzen?",
             confirm_load_preset: "Charakter \"{name}\" laden? Nicht gespeicherte Änderungen werden überschrieben.",
+            toast_tag_added: "Tag hinzugefügt.",
+            toast_ability_max: "Rang {rank}: Maximaler Attribut-Wert ist {max}!",
+            toast_ability_budget: "Punktebudget für Rang {rank} erreicht ({points} Ability Points)!",
+            toast_ability_min: "Minimaler Attribut-Wert ist -3 laut offiziellem Regelwerk.",
+            toast_theme_changed: "Design gewechselt zu {theme}.",
+            toast_power_desc_on: "Erklärungen auf Druckbogen aktiviert.",
+            toast_power_desc_off: "Erklärungen auf Druckbogen ausgeblendet.",
+            toast_invalid_image_type: "Bitte wähle eine Bilddatei aus (PNG, JPG, WebP).",
+            toast_storage_full: "Browser-Speicher voll! Bitte exportiere den Helden als .json Datei.",
+            alert_invalid_json: "Ungültige Charakterdatei!",
+            alert_read_error: "Fehler beim Lesen der Datei: {msg}",
+            sheet_overflow_warning: "⚠️ Inhalt überschreitet 1 DIN-A4-Seite – ggf. Erklärungen ausblenden oder Text kürzen.",
 
             // Dropdown Optionen (sauber ohne Klammern)
             origins: {
@@ -387,6 +409,7 @@ const MMRPG_I18N = {
             compendium_cost: "Cost: {cost} Focus",
             compendium_range: "Range: {range}",
             compendium_official_trait: "Official Trait",
+            compendium_already_added: "✓ Added",
 
             // Hero Delete
             btn_delete_hero_title: "Delete selected hero",
@@ -413,6 +436,7 @@ const MMRPG_I18N = {
             section_1_title: "Attributes, Defense & Checks",
             section_2_title: "Damage Multipliers",
             section_2_formula: "Formula: [M-Dice] × Multiplier + Ability Score",
+            lbl_multiplier_bonus: "Multiplier Bonus:",
             section_3_title: "Movement & Speeds",
             btn_add_speed: "+ New Movement",
             section_4_title: "Hero Identity & Physical Details",
@@ -426,6 +450,7 @@ const MMRPG_I18N = {
             btn_add_tag: "+ Add Tag",
             tag_picker_default: "★ Choose Tag from list...",
             section_7_title: "Biography & Personality",
+            section_toggle_title: "Expand / collapse section",
 
             // Form Labels
             lbl_hero_name: "Hero Name",
@@ -487,7 +512,14 @@ const MMRPG_I18N = {
             points_traded: "✓ +{n} from Powers",
             points_over: "⚠️ +{n} over limit!",
             points_free: "Free Mode",
+            lbl_points_prefix: "Points:",
             points_budget_title: "Points: {spent} / {max}",
+            budget_title_under: "Budget: {base} Ability Points ({spent} spent, {rem} remaining).",
+            budget_title_traded: "{traded} unused Powers traded into Ability Points.",
+            budget_title_over: "Points budget exceeded by {over} points!",
+            roster_optgroup_label: "Saved Heroes ({n})",
+            lbl_unnamed_hero: "Unnamed Hero",
+            lbl_unnamed_char: "Character",
 
             // Modals
             modal_compendium_title: "📖 Official Library",
@@ -519,6 +551,18 @@ const MMRPG_I18N = {
             prompt_image_url: "Enter image URL:",
             confirm_reset: "Do you want to reset the entire character sheet?",
             confirm_load_preset: "Load character \"{name}\"? Unsaved changes will be overwritten.",
+            toast_tag_added: "Tag added.",
+            toast_ability_max: "Rank {rank}: Maximum ability score is {max}!",
+            toast_ability_budget: "Points budget for Rank {rank} reached ({points} Ability Points)!",
+            toast_ability_min: "Minimum ability score is -3 according to official rules.",
+            toast_theme_changed: "Theme switched to {theme}.",
+            toast_power_desc_on: "Power descriptions enabled on sheet.",
+            toast_power_desc_off: "Power descriptions hidden on sheet.",
+            toast_invalid_image_type: "Please choose an image file (PNG, JPG, WebP).",
+            toast_storage_full: "Browser storage full! Please export this hero as a .json file.",
+            alert_invalid_json: "Invalid character file!",
+            alert_read_error: "Error reading file: {msg}",
+            sheet_overflow_warning: "⚠️ Content exceeds 1 A4 page – consider hiding power descriptions or shortening text.",
 
             // Dropdown Options
             origins: {
@@ -663,6 +707,7 @@ const MMRPG_I18N = {
             compendium_cost: "Coste: {cost} Focus",
             compendium_range: "Alcance: {range}",
             compendium_official_trait: "Trait oficial",
+            compendium_already_added: "✓ Añadido",
 
             // Borrar héroe
             btn_delete_hero_title: "Eliminar héroe seleccionado",
@@ -689,6 +734,7 @@ const MMRPG_I18N = {
             section_1_title: "Atributos, Defensa y Pruebas",
             section_2_title: "Multiplicadores de daño",
             section_2_formula: "Fórmula: [M-Dice] × Multiplicador + Ability Score",
+            lbl_multiplier_bonus: "Bono de multiplicador:",
             section_3_title: "Movimiento y Velocidades",
             btn_add_speed: "+ Nuevo movimiento",
             section_4_title: "Identidad del héroe y detalles físicos",
@@ -702,6 +748,7 @@ const MMRPG_I18N = {
             btn_add_tag: "+ Añadir Tag",
             tag_picker_default: "★ Elegir Tag de la lista...",
             section_7_title: "Biografía y personalidad",
+            section_toggle_title: "Expandir / contraer sección",
 
             // Form Labels
             lbl_hero_name: "Nombre del héroe",
@@ -763,7 +810,14 @@ const MMRPG_I18N = {
             points_traded: "✓ +{n} de Powers",
             points_over: "⚠️ +{n} sobre el límite!",
             points_free: "Modo libre",
+            lbl_points_prefix: "Puntos:",
             points_budget_title: "Puntos: {spent} / {max}",
+            budget_title_under: "Presupuesto: {base} Ability Points ({spent} usados, {rem} restantes).",
+            budget_title_traded: "{traded} poderes sin usar convertidos en Ability Points.",
+            budget_title_over: "¡Presupuesto superado en {over} puntos!",
+            roster_optgroup_label: "Héroes guardados ({n})",
+            lbl_unnamed_hero: "Héroe sin nombre",
+            lbl_unnamed_char: "Personaje",
 
             // Modals
             modal_compendium_title: "📖 Biblioteca Oficial",
@@ -795,6 +849,18 @@ const MMRPG_I18N = {
             prompt_image_url: "Introduce la URL de la imagen del héroe:",
             confirm_reset: "¿Deseas restablecer toda la hoja de personaje?",
             confirm_load_preset: "¿Cargar personaje \"{name}\"? Se sobrescribirán los cambios no guardados.",
+            toast_tag_added: "Tag añadido.",
+            toast_ability_max: "Rango {rank}: ¡El valor máximo de atributo es {max}!",
+            toast_ability_budget: "¡Presupuesto para Rango {rank} alcanzado ({points} Ability Points)!",
+            toast_ability_min: "El valor mínimo de atributo es -3 según las reglas oficiales.",
+            toast_theme_changed: "Tema cambiado a {theme}.",
+            toast_power_desc_on: "Descripciones de poderes activadas en la hoja.",
+            toast_power_desc_off: "Descripciones de poderes ocultadas en la hoja.",
+            toast_invalid_image_type: "Por favor elige un archivo de imagen (PNG, JPG, WebP).",
+            toast_storage_full: "¡Almacenamiento lleno! Exporta este héroe como archivo .json.",
+            alert_invalid_json: "¡Archivo de personaje no válido!",
+            alert_read_error: "Error al leer el archivo: {msg}",
+            sheet_overflow_warning: "⚠️ El contenido supera 1 página A4: oculta descripciones o acorta el texto.",
 
             // Dropdown Options
             origins: {
@@ -939,6 +1005,7 @@ const MMRPG_I18N = {
             compendium_cost: "Costo: {cost} Focus",
             compendium_range: "Gittata: {range}",
             compendium_official_trait: "Trait ufficiale",
+            compendium_already_added: "✓ Aggiunto",
 
             // Cancellazione eroe
             btn_delete_hero_title: "Elimina eroe selezionato",
@@ -965,6 +1032,7 @@ const MMRPG_I18N = {
             section_1_title: "Attributi, Difesa e Prove",
             section_2_title: "Moltiplicatori di danno",
             section_2_formula: "Formula: [M-Dice] × Moltiplicatore + Ability Score",
+            lbl_multiplier_bonus: "Bonus moltiplicatore:",
             section_3_title: "Movimento e Velocità",
             btn_add_speed: "+ Nuovo movimento",
             section_4_title: "Identità dell'eroe e dettagli fisici",
@@ -978,6 +1046,7 @@ const MMRPG_I18N = {
             btn_add_tag: "+ Aggiungi Tag",
             tag_picker_default: "★ Scegli Tag dalla lista...",
             section_7_title: "Biografia e personalità",
+            section_toggle_title: "Espandi / comprimi sezione",
 
             // Form Labels
             lbl_hero_name: "Nome dell'eroe",
@@ -1039,7 +1108,14 @@ const MMRPG_I18N = {
             points_traded: "✓ +{n} da Powers",
             points_over: "⚠️ +{n} oltre il limite!",
             points_free: "Modalità libera",
+            lbl_points_prefix: "Punti:",
             points_budget_title: "Punti: {spent} / {max}",
+            budget_title_under: "Budget: {base} Ability Points ({spent} spesi, {rem} rimanenti).",
+            budget_title_traded: "{traded} poteri non usati convertiti in Ability Points.",
+            budget_title_over: "Budget punti superato di {over} punti!",
+            roster_optgroup_label: "Eroi salvati ({n})",
+            lbl_unnamed_hero: "Eroe senza nome",
+            lbl_unnamed_char: "Personaggio",
 
             // Modals
             modal_compendium_title: "📖 Libreria Ufficiale",
@@ -1071,6 +1147,18 @@ const MMRPG_I18N = {
             prompt_image_url: "Inserisci l'indirizzo web (URL) dell'immagine:",
             confirm_reset: "Vuoi reimpostare l'intera scheda del personaggio?",
             confirm_load_preset: "Caricare personaggio \"{name}\"? Le modifiche non salvate verranno sovrascritte.",
+            toast_tag_added: "Tag aggiunto.",
+            toast_ability_max: "Rango {rank}: Il valore massimo dell'attributo è {max}!",
+            toast_ability_budget: "Budget punti per Rango {rank} raggiunto ({points} Ability Points)!",
+            toast_ability_min: "Il valore minimo dell'attributo è -3 secondo le regole ufficiali.",
+            toast_theme_changed: "Tema cambiato in {theme}.",
+            toast_power_desc_on: "Descrizioni dei poteri attivate sulla scheda.",
+            toast_power_desc_off: "Descrizioni dei poteri nascoste sulla scheda.",
+            toast_invalid_image_type: "Scegli un file immagine (PNG, JPG, WebP).",
+            toast_storage_full: "Memoria browser piena! Esporta questo eroe come file .json.",
+            alert_invalid_json: "File personaggio non valido!",
+            alert_read_error: "Errore nella lettura del file: {msg}",
+            sheet_overflow_warning: "⚠️ Il contenuto supera 1 pagina A4: nascondi le descrizioni o abbrevia il testo.",
 
             // Dropdown Options
             origins: {
@@ -1215,6 +1303,7 @@ const MMRPG_I18N = {
             compendium_cost: "Coût : {cost} Focus",
             compendium_range: "Portée : {range}",
             compendium_official_trait: "Trait officiel",
+            compendium_already_added: "✓ Ajouté",
 
             // Suppression du héros
             btn_delete_hero_title: "Supprimer le héros sélectionné",
@@ -1241,6 +1330,7 @@ const MMRPG_I18N = {
             section_1_title: "Attributs, Défense et Tests",
             section_2_title: "Multiplicateurs de dégâts",
             section_2_formula: "Formule : [M-Dice] × Multiplicateur + Ability Score",
+            lbl_multiplier_bonus: "Bonus multiplicateur :",
             section_3_title: "Déplacement & Vitesses",
             btn_add_speed: "+ Nouveau déplacement",
             section_4_title: "Identité du héros & Détails physiques",
@@ -1254,6 +1344,7 @@ const MMRPG_I18N = {
             btn_add_tag: "+ Ajouter Tag",
             tag_picker_default: "★ Choisir Tag dans la liste...",
             section_7_title: "Biographie & Personnalité",
+            section_toggle_title: "Déplier / replier la section",
 
             // Form Labels
             lbl_hero_name: "Nom du héros",
@@ -1315,7 +1406,14 @@ const MMRPG_I18N = {
             points_traded: "✓ +{n} via Powers",
             points_over: "⚠️ +{n} en trop !",
             points_free: "Mode libre",
+            lbl_points_prefix: "Points :",
             points_budget_title: "Points : {spent} / {max}",
+            budget_title_under: "Budget : {base} Ability Points ({spent} dépensés, {rem} restants).",
+            budget_title_traded: "{traded} pouvoirs inutilisés convertis en Ability Points.",
+            budget_title_over: "Budget dépassé de {over} points !",
+            roster_optgroup_label: "Héros enregistrés ({n})",
+            lbl_unnamed_hero: "Héros sans nom",
+            lbl_unnamed_char: "Personnage",
 
             // Modals
             modal_compendium_title: "📖 Bibliothèque Officielle",
@@ -1347,6 +1445,18 @@ const MMRPG_I18N = {
             prompt_image_url: "Entrez l'adresse web (URL) de l'image :",
             confirm_reset: "Voulez-vous réinitialiser toute la fiche de personnage ?",
             confirm_load_preset: "Charger le personnage \"{name}\" ? Les modifications non enregistrées seront écrasées.",
+            toast_tag_added: "Tag ajouté.",
+            toast_ability_max: "Rang {rank} : La valeur maximale d'attribut est {max} !",
+            toast_ability_budget: "Budget de points pour le Rang {rank} atteint ({points} Ability Points) !",
+            toast_ability_min: "La valeur minimale d'attribut est -3 selon les règles officielles.",
+            toast_theme_changed: "Thème basculé vers {theme}.",
+            toast_power_desc_on: "Descriptions des pouvoirs activées sur la fiche.",
+            toast_power_desc_off: "Descriptions des pouvoirs masquées sur la fiche.",
+            toast_invalid_image_type: "Veuillez choisir un fichier image (PNG, JPG, WebP).",
+            toast_storage_full: "Stockage du navigateur plein ! Exportez ce héros en fichier .json.",
+            alert_invalid_json: "Fichier de personnage invalide !",
+            alert_read_error: "Erreur lors de la lecture du fichier : {msg}",
+            sheet_overflow_warning: "⚠️ Le contenu dépasse 1 page A4 : masquez les descriptions ou raccourcissez le texte.",
 
             // Dropdown Options
             origins: {

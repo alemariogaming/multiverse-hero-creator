@@ -224,6 +224,52 @@
     color: #334155;
 }
 
+[data-theme="light"] .modal-close:hover {
+    color: #0f172a;
+}
+
+[data-theme="light"] .compendium-badge.set-badge {
+    background-color: rgba(211, 47, 47, 0.12);
+    border-color: rgba(211, 47, 47, 0.45);
+    color: #b91c1c;
+}
+
+[data-theme="light"] .compendium-badge.action-badge {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+[data-theme="light"] .compendium-badge.cost-badge {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+[data-theme="light"] .compendium-badge.trait-badge {
+    background-color: #fffbeb;
+    border-color: #fcd34d;
+    color: #b45309;
+}
+
+[data-theme="light"] .compendium-badge.added-badge {
+    background-color: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+}
+
+[data-theme="light"] #val-health-max {
+    color: #dc2626 !important;
+}
+
+[data-theme="light"] #val-focus-max {
+    color: #0284c7 !important;
+}
+
+[data-theme="light"] #val-initiative-display {
+    color: #b45309 !important;
+}
+
 [data-theme="light"] .stat-metric-card,
 [data-theme="light"] .ability-card,
 [data-theme="light"] .power-item,
@@ -1372,6 +1418,8 @@ textarea::-webkit-resizer {
     border-radius: var(--radius-md);
     width: 90%;
     max-width: 600px;
+    max-height: 92vh;
+    overflow-y: auto;
     padding: 24px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
@@ -1473,6 +1521,51 @@ textarea::-webkit-resizer {
 .compendium-badge.action-badge {
     color: var(--marvel-blue);
     border-color: #1e40af;
+}
+
+.compendium-badge.cost-badge {
+    color: #60a5fa;
+}
+
+.compendium-badge.trait-badge {
+    color: var(--marvel-gold);
+}
+
+.compendium-badge.added-badge {
+    background-color: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #34d399;
+}
+
+.compendium-slots-pill {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    background-color: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    color: #60a5fa;
+    vertical-align: middle;
+}
+
+.compendium-slots-pill.pill-over {
+    background-color: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #f87171;
+}
+
+[data-theme="light"] .compendium-slots-pill {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+[data-theme="light"] .compendium-slots-pill.pill-over {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    color: #b91c1c;
 }
 
 .compendium-item-desc {
@@ -1806,7 +1899,9 @@ body.rules-disabled .rule-helper-note {
 }
 
 @media print {
-    .app-footer {
+    .app-footer,
+    .sheet-overflow-warning,
+    .preview-zoom-bar {
         display: none !important;
     }
 }
@@ -2092,6 +2187,47 @@ body.rules-disabled .rule-helper-note {
     gap: 8px;
     flex-wrap: wrap;
     box-sizing: border-box;
+}
+
+.sheet-overflow-warning {
+    display: none;
+    width: calc(100% - 20px);
+    max-width: 794px;
+    margin: 10px auto 0 auto;
+    padding: 8px 14px;
+    background-color: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: var(--radius-sm);
+    color: #fcd34d;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+[data-theme="light"] .sheet-overflow-warning {
+    background-color: #fffbeb;
+    border-color: #f59e0b;
+    color: #92400e;
+}
+
+@media (max-width: 1024px) {
+    .section-header {
+        flex-wrap: wrap;
+    }
+
+    .section-title {
+        flex-shrink: 1;
+        min-width: 0;
+    }
+
+    .preview-toolbar-group {
+        flex-wrap: wrap;
+    }
+
+    .compendium-list-scroll {
+        max-height: 55vh;
+    }
 }
 
 .zoom-stepper-group {

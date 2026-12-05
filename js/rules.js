@@ -146,12 +146,17 @@ const MMRPG_RULES = {
             logic: rank + (parseInt(damageBonuses.logic, 10) || 0)
         };
 
-        // Fortbewegungsraten (Run, Climb, Jump, Swim)
+        // Fortbewegungsraten (Run, Climb, Jump, Swim) - 0 explizit zulassen
         const speedObj = char.speed || {};
-        const runSpeed = parseInt(speedObj.run !== undefined ? speedObj.run : char.speed, 10) || 5;
-        const climbSpeed = parseInt(speedObj.climb, 10) || runSpeed;
-        const jumpSpeed = parseInt(speedObj.jump, 10) || runSpeed;
-        const swimSpeed = parseInt(speedObj.swim, 10) || Math.floor(runSpeed / 2);
+        const parseNum = (val, fallback) => {
+            if (val === undefined || val === null || val === '') return fallback;
+            const n = parseInt(val, 10);
+            return isNaN(n) ? fallback : n;
+        };
+        const runSpeed = parseNum(speedObj.run !== undefined ? speedObj.run : char.speed, 5);
+        const climbSpeed = parseNum(speedObj.climb, runSpeed);
+        const jumpSpeed = parseNum(speedObj.jump, runSpeed);
+        const swimSpeed = parseNum(speedObj.swim, Math.floor(runSpeed / 2));
         const extraSpeeds = Array.isArray(speedObj.extra) ? speedObj.extra : [];
 
         // Initiative Modifikator (+Vigilance, optional mit Edge "E")

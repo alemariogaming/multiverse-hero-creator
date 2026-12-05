@@ -176,7 +176,7 @@
                 </h2>
                 <div class="section-header-actions">
                     <div id="ability-points-budget" class="ability-points-pill" title="Ability Points Budget">
-                        Punkte: <strong id="val-ability-spent">0</strong> / <strong id="val-ability-max">20</strong>
+                        <span data-i18n="lbl_points_prefix">Punkte:</span> <strong id="val-ability-spent">0</strong> / <strong id="val-ability-max">20</strong>
                         <span id="badge-ability-status" class="points-status-badge">0 übrig</span>
                     </div>
                 </div>
@@ -339,7 +339,7 @@
                     <div class="damage-card-type">MELEE DAMAGE</div>
                     <div id="disp-damage-melee" class="damage-formula-pill">M-Dice × 1 + 1</div>
                     <div class="damage-bonus-row">
-                        <span>Multiplikator-Bonus:</span>
+                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
                         <input type="number" id="dmg-bonus-melee" class="ability-bonus-input" value="0" title="+1 durch Powers wie Mighty">
                     </div>
                 </div>
@@ -349,7 +349,7 @@
                     <div class="damage-card-type">AGILITY DAMAGE</div>
                     <div id="disp-damage-agility" class="damage-formula-pill">M-Dice × 1 + 1</div>
                     <div class="damage-bonus-row">
-                        <span>Multiplikator-Bonus:</span>
+                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
                         <input type="number" id="dmg-bonus-agility" class="ability-bonus-input" value="0" title="Bonus auf Agility Multiplikator">
                     </div>
                 </div>
@@ -359,7 +359,7 @@
                     <div class="damage-card-type">EGO DAMAGE</div>
                     <div id="disp-damage-ego" class="damage-formula-pill">M-Dice × 1 + 1</div>
                     <div class="damage-bonus-row">
-                        <span>Multiplikator-Bonus:</span>
+                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
                         <input type="number" id="dmg-bonus-ego" class="ability-bonus-input" value="0" title="Bonus auf Ego Multiplikator">
                     </div>
                 </div>
@@ -369,7 +369,7 @@
                     <div class="damage-card-type">LOGIC DAMAGE</div>
                     <div id="disp-damage-logic" class="damage-formula-pill">M-Dice × 1 + 0</div>
                     <div class="damage-bonus-row">
-                        <span>Multiplikator-Bonus:</span>
+                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
                         <input type="number" id="dmg-bonus-logic" class="ability-bonus-input" value="0" title="Bonus auf Logic Multiplikator">
                     </div>
                 </div>
@@ -394,19 +394,19 @@
             <div class="speed-inputs-grid">
                 <div class="form-group">
                     <label class="form-label" for="speed-run" data-i18n="speed_run">Run (Laufen)</label>
-                    <input type="number" id="speed-run" class="form-input" min="1" max="100" value="6">
+                    <input type="number" id="speed-run" class="form-input" min="0" max="100" value="6">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="speed-climb" data-i18n="speed_climb">Climb (Klettern)</label>
-                    <input type="number" id="speed-climb" class="form-input" min="1" max="100" value="6">
+                    <input type="number" id="speed-climb" class="form-input" min="0" max="100" value="6">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="speed-jump" data-i18n="speed_jump">Jump (Springen)</label>
-                    <input type="number" id="speed-jump" class="form-input" min="1" max="100" value="6">
+                    <input type="number" id="speed-jump" class="form-input" min="0" max="100" value="6">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="speed-swim" data-i18n="speed_swim">Swim (Schwimmen)</label>
-                    <input type="number" id="speed-swim" class="form-input" min="1" max="100" value="3">
+                    <input type="number" id="speed-swim" class="form-input" min="0" max="100" value="3">
                 </div>
             </div>
 
@@ -687,6 +687,11 @@
         </div>
     </div>
 
+    <!-- Warnhinweis falls Druckbogen-Inhalt DIN-A4-Höhe überschreitet -->
+    <div id="sheet-overflow-warning" class="sheet-overflow-warning no-print" style="display: none;" data-i18n="sheet_overflow_warning">
+        ⚠️ Inhalt überschreitet 1 DIN-A4-Seite – ggf. Erklärungen ausblenden oder Text kürzen.
+    </div>
+
     <!-- Mobile Zoom-Leiste für Bogen-Vorschau (wird automatisch auf schmalen Screens aktiv) -->
     <div id="preview-zoom-bar" class="preview-zoom-bar no-print" style="display: none;">
         <button id="btn-zoom-fit" class="btn btn-primary btn-sm" type="button" data-i18n="zoom_fit">📄 Ganzes Blatt</button>
@@ -776,9 +781,12 @@
     <div id="compendium-modal" class="modal-overlay">
         <div class="modal-card" style="max-width: 780px; width: 95%;">
             <div class="modal-header">
-                <h3 id="compendium-modal-title" style="font-size: 1.15rem; color: #ffffff; display: flex; align-items: center; gap: 8px;" data-i18n="modal_compendium_title">
-                    📖 Offizielle Bibliothek
-                </h3>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0;">
+                    <h3 id="compendium-modal-title" style="font-size: 1.15rem; color: #ffffff; display: flex; align-items: center; gap: 8px;" data-i18n="modal_compendium_title">
+                        📖 Offizielle Bibliothek
+                    </h3>
+                    <span id="compendium-slots-pill" class="compendium-slots-pill"></span>
+                </div>
                 <button id="btn-close-compendium" class="modal-close">&times;</button>
             </div>
             
