@@ -169,7 +169,6 @@ document.addEventListener('DOMContentLoaded', () => {
         btnZoomFit: document.getElementById('btn-zoom-fit'),
         btnZoomOut: document.getElementById('btn-zoom-out'),
         btnZoomIn: document.getElementById('btn-zoom-in'),
-        btnZoom100: document.getElementById('btn-zoom-100'),
         zoomPercentDisplay: document.getElementById('zoom-percent-display'),
         tabEditor: document.getElementById('tab-editor'),
         tabPreview: document.getElementById('tab-preview'),
@@ -1978,11 +1977,6 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.btnZoomFit.classList.toggle('btn-primary', isFit);
             elements.btnZoomFit.classList.toggle('btn-secondary', !isFit);
         }
-        if (elements.btnZoom100) {
-            const is100 = Math.abs(effectiveScale - 1) < 0.02;
-            elements.btnZoom100.classList.toggle('btn-primary', is100);
-            elements.btnZoom100.classList.toggle('btn-secondary', !is100);
-        }
     }
 
     if (elements.btnZoomFit) {
@@ -1995,7 +1989,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (elements.btnZoomIn) {
         elements.btnZoomIn.addEventListener('click', () => {
-            customSheetScale = Math.min(1.6, (currentSheetScale || 0.45) + 0.2);
+            customSheetScale = Math.min(1.6, (currentSheetScale || 0.45) + 0.1);
             updateSheetScale();
         });
     }
@@ -2005,15 +1999,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const sheetW = (elements.printSheet && elements.printSheet.offsetWidth) || 794;
             const wrapperW = (elements.sheetPreviewWrapper && elements.sheetPreviewWrapper.clientWidth) || window.innerWidth;
             const fitScale = Math.max(0.25, (wrapperW - 12) / sheetW);
-            const next = (currentSheetScale || fitScale) - 0.2;
-            customSheetScale = next <= fitScale + 0.02 ? null : next;
-            updateSheetScale();
-        });
-    }
-
-    if (elements.btnZoom100) {
-        elements.btnZoom100.addEventListener('click', () => {
-            customSheetScale = 1;
+            const next = (currentSheetScale || fitScale) - 0.1;
+            customSheetScale = next <= fitScale + 0.01 ? null : next;
             updateSheetScale();
         });
     }
