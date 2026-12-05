@@ -809,17 +809,20 @@
         border: none !important;
     }
 
-    .sheet-preview-wrapper {
+    .sheet-preview-wrapper,
+    .sheet-zoom-stage {
         display: block !important;
         padding: 0 !important;
         margin: 0 !important;
         overflow: visible !important;
         width: 100% !important;
+        height: auto !important;
         border: none !important;
     }
 
     #print-sheet,
     #print-sheet.preview-mode {
+        transform: none !important;
         display: flex !important;
         flex-direction: column !important;
         background: #ffffff !important;

@@ -658,7 +658,7 @@
         <div class="preview-toolbar-divider"></div>
 
         <!-- Gruppe 3: Schieberegler & Pixel für Breite und Höhe -->
-        <div class="preview-toolbar-group">
+        <div class="preview-toolbar-group preview-dimensions-group">
             <div class="preview-dimension-control" title="Breite der linken Spalte / des Bildes in Pixeln (150 - 270 px)">
                 <span class="dimension-label" data-i18n="pt_width">Breite:</span>
                 <input type="range" id="portrait-width-range" min="150" max="270" value="200" step="1" class="dimension-slider">
@@ -687,10 +687,23 @@
         </div>
     </div>
 
-    <!-- Sheet Preview Container (Ermöglicht sauberes horizontales Wischen auf Mobilgeräten ohne Seiten-Überlauf) -->
+    <!-- Mobile Zoom-Leiste für Bogen-Vorschau (wird automatisch auf schmalen Screens aktiv) -->
+    <div id="preview-zoom-bar" class="preview-zoom-bar no-print" style="display: none;">
+        <button id="btn-zoom-fit" class="btn btn-primary btn-sm" type="button" data-i18n="zoom_fit">📄 Ganzes Blatt</button>
+        <div class="zoom-stepper-group">
+            <button id="btn-zoom-out" class="btn btn-secondary btn-sm" type="button" aria-label="Zoom out">➖</button>
+            <span id="zoom-percent-display" class="zoom-percent-pill">100%</span>
+            <button id="btn-zoom-in" class="btn btn-secondary btn-sm" type="button" aria-label="Zoom in">➕</button>
+        </div>
+        <button id="btn-zoom-100" class="btn btn-secondary btn-sm" type="button">100%</button>
+    </div>
+
+    <!-- Sheet Preview Container (Skaliert das ganze Blatt automatisch auf Handybreite & erlaubt Zoom) -->
     <div id="sheet-preview-wrapper" class="sheet-preview-wrapper">
-        <div id="print-sheet">
-            <!-- Wird dynamisch durch app.js exakt wie die Core Rulebook Seite formatiert -->
+        <div id="sheet-zoom-stage" class="sheet-zoom-stage">
+            <div id="print-sheet">
+                <!-- Wird dynamisch durch app.js exakt wie die Core Rulebook Seite formatiert -->
+            </div>
         </div>
     </div>
 

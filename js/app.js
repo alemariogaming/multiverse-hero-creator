@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
 
     let compendiumMode = 'powers';
+    let currentSheetScale = 1;
+    let customSheetScale = null;
 
     function getRoster() {
         try {
@@ -161,6 +163,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Navigation Tabs & Main Views
         mainContent: document.querySelector('.main-content'),
         printSheet: document.getElementById('print-sheet'),
+        sheetPreviewWrapper: document.getElementById('sheet-preview-wrapper'),
+        sheetZoomStage: document.getElementById('sheet-zoom-stage'),
+        previewZoomBar: document.getElementById('preview-zoom-bar'),
+        btnZoomFit: document.getElementById('btn-zoom-fit'),
+        btnZoomOut: document.getElementById('btn-zoom-out'),
+        btnZoomIn: document.getElementById('btn-zoom-in'),
+        btnZoom100: document.getElementById('btn-zoom-100'),
+        zoomPercentDisplay: document.getElementById('zoom-percent-display'),
         tabEditor: document.getElementById('tab-editor'),
         tabPreview: document.getElementById('tab-preview'),
 
@@ -1657,8 +1667,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const onPointerMove = (moveEvt) => {
                         if (!isPortraitDragging) return;
                         moveEvt.preventDefault();
-                        const dx = moveEvt.clientX - startX;
-                        const dy = moveEvt.clientY - startY;
+                        const dx = (moveEvt.clientX - startX) / (currentSheetScale || 1);
+                        const dy = (moveEvt.clientY - startY) / (currentSheetScale || 1);
                         let targetW = startW;
                         let targetH = startH;
 
@@ -1911,8 +1921,109 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // -------------------------------------------------------------------------
-    // 9. Umschalten zwischen Editor und Bogen-Vorschau
+    // 9. Umschalten zwischen Editor und Bogen-Vorschau + Mobil-Zoom
     // -------------------------------------------------------------------------
+    function updateSheetScale() {
+        if (!elements.printSheet || !elements.sheetPreviewWrapper || !elements.sheetZoomStage) return;
+        const isPreview = elements.printSheet.classList.contains('preview-mode');
+        if (!isPreview) {
+            if (elements.previewZoomBar) elements.previewZoomBar.style.display = 'none';
+            elements.printSheet.style.transform = '';
+            elements.printSheet.style.transformOrigin = '';
+            elements.printSheet.style.margin = '';
+            elements.sheetZoomStage.style.width = '';
+            elements.sheetZoomStage.style.height = '';
+            currentSheetScale = 1;
+            return;
+        }
+
+        const sheetW = elements.printSheet.offsetWidth || 794;
+        const sheetH = elements.printSheet.offsetHeight || 1123;
+        const wrapperW = elements.sheetPreviewWrapper.clientWidth || window.innerWidth;
+        const availableW = Math.max(240, wrapperW - 12);
+
+        if (availableW >= sheetW) {
+            currentSheetScale = 1;
+            customSheetScale = null;
+            elements.printSheet.style.transform = '';
+            elements.printSheet.style.transformOrigin = '';
+            elements.printSheet.style.margin = '';
+            elements.sheetZoomStage.style.width = '';
+            elements.sheetZoomStage.style.height = '';
+            if (elements.previewZoomBar) elements.previewZoomBar.style.display = 'none';
+            return;
+        }
+
+        const fitScale = Math.max(0.25, availableW / sheetW);
+        const effectiveScale = customSheetScale !== null
+            ? Math.min(1.6, Math.max(fitScale, customSheetScale))
+            : fitScale;
+
+        currentSheetScale = effectiveScale;
+        elements.printSheet.style.transformOrigin = 'top left';
+        elements.printSheet.style.transform = `scale(${effectiveScale.toFixed(4)})`;
+        elements.printSheet.style.margin = '0';
+
+        elements.sheetZoomStage.style.width = `${Math.round(sheetW * effectiveScale)}px`;
+        elements.sheetZoomStage.style.height = `${Math.round(sheetH * effectiveScale)}px`;
+
+        if (elements.previewZoomBar) {
+            elements.previewZoomBar.style.display = 'flex';
+        }
+        if (elements.zoomPercentDisplay) {
+            elements.zoomPercentDisplay.textContent = `${Math.round(effectiveScale * 100)}%`;
+        }
+        if (elements.btnZoomFit) {
+            const isFit = customSheetScale === null || Math.abs(effectiveScale - fitScale) < 0.02;
+            elements.btnZoomFit.classList.toggle('btn-primary', isFit);
+            elements.btnZoomFit.classList.toggle('btn-secondary', !isFit);
+        }
+        if (elements.btnZoom100) {
+            const is100 = Math.abs(effectiveScale - 1) < 0.02;
+            elements.btnZoom100.classList.toggle('btn-primary', is100);
+            elements.btnZoom100.classList.toggle('btn-secondary', !is100);
+        }
+    }
+
+    if (elements.btnZoomFit) {
+        elements.btnZoomFit.addEventListener('click', () => {
+            customSheetScale = null;
+            if (elements.sheetPreviewWrapper) elements.sheetPreviewWrapper.scrollLeft = 0;
+            updateSheetScale();
+        });
+    }
+
+    if (elements.btnZoomIn) {
+        elements.btnZoomIn.addEventListener('click', () => {
+            customSheetScale = Math.min(1.6, (currentSheetScale || 0.45) + 0.2);
+            updateSheetScale();
+        });
+    }
+
+    if (elements.btnZoomOut) {
+        elements.btnZoomOut.addEventListener('click', () => {
+            const sheetW = (elements.printSheet && elements.printSheet.offsetWidth) || 794;
+            const wrapperW = (elements.sheetPreviewWrapper && elements.sheetPreviewWrapper.clientWidth) || window.innerWidth;
+            const fitScale = Math.max(0.25, (wrapperW - 12) / sheetW);
+            const next = (currentSheetScale || fitScale) - 0.2;
+            customSheetScale = next <= fitScale + 0.02 ? null : next;
+            updateSheetScale();
+        });
+    }
+
+    if (elements.btnZoom100) {
+        elements.btnZoom100.addEventListener('click', () => {
+            customSheetScale = 1;
+            updateSheetScale();
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        if (elements.printSheet && elements.printSheet.classList.contains('preview-mode')) {
+            updateSheetScale();
+        }
+    });
+
     if (elements.tabEditor) {
         elements.tabEditor.addEventListener('click', () => {
             elements.tabEditor.classList.add('active');
@@ -1920,6 +2031,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.mainContent) elements.mainContent.style.display = 'block';
             if (elements.printSheet) elements.printSheet.classList.remove('preview-mode');
             if (elements.previewToolbar) elements.previewToolbar.classList.remove('active');
+            updateSheetScale();
         });
     }
 
@@ -1928,9 +2040,11 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.tabPreview.classList.add('active');
             if (elements.tabEditor) elements.tabEditor.classList.remove('active');
             if (elements.mainContent) elements.mainContent.style.display = 'none';
+            customSheetScale = null;
             updatePrintSheet();
             if (elements.printSheet) elements.printSheet.classList.add('preview-mode');
             if (elements.previewToolbar) elements.previewToolbar.classList.add('active');
+            requestAnimationFrame(() => updateSheetScale());
         });
     }
 

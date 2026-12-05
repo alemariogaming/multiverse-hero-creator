@@ -2076,12 +2076,58 @@ body.rules-disabled .rule-helper-note {
     gap: 16px;
 }
 
-/* 1. Sheet Preview Wrapper für saubere Zentrierung & horizontales Scrollen */
+/* Mobile Zoom-Leiste & Bogen-Stage */
+.preview-zoom-bar {
+    display: none;
+    width: calc(100% - 20px);
+    max-width: 100%;
+    margin: 8px auto 0 auto;
+    padding: 7px 10px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}
+
+.zoom-stepper-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.zoom-percent-pill {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--text-main);
+    min-width: 44px;
+    text-align: center;
+}
+
+.preview-zoom-bar .btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.76rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 1. Sheet Preview Wrapper für saubere Zentrierung & Zoom-Panning */
 .sheet-preview-wrapper {
     width: 100%;
     display: flex;
     justify-content: center;
     box-sizing: border-box;
+}
+
+.sheet-zoom-stage {
+    position: relative;
+    margin: 0 auto;
 }
 
 @media (max-width: 850px) {
@@ -2091,47 +2137,79 @@ body.rules-disabled .rule-helper-note {
         gap: 18px;
     }
 
-    /* Horizontales Wischen für den A4-Druckbogen auf Tablets & Smartphones */
+    /* Ganze Bogen-Vorschau skalierbar & bei Zoom sauber wischbar */
     .sheet-preview-wrapper {
         display: block;
         overflow-x: auto;
+        overflow-y: visible;
         -webkit-overflow-scrolling: touch;
-        padding: 8px 4px 35px 4px;
+        touch-action: pan-x pan-y pinch-zoom;
+        padding: 10px 6px 35px 6px;
     }
 
-    /* Bogen-Vorschau Toolbar mobil */
+    /* Bogen-Vorschau Toolbar mobil: Genau wie die Kopfzeile in saubere Reihen aufgeteilt */
     .preview-toolbar {
-        width: 100% !important;
+        width: calc(100% - 20px) !important;
         max-width: 100% !important;
-        padding: 10px 8px !important;
-        flex-direction: column !important;
-        align-items: stretch !important;
-        gap: 8px !important;
+        margin: 10px auto 0 auto !important;
+        padding: 10px !important;
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
         box-sizing: border-box !important;
     }
 
-    .preview-toolbar-divider {
+    .preview-toolbar-divider,
+    .preview-toolbar-label {
         display: none !important;
     }
 
-    .preview-toolbar-group {
-        width: 100%;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 6px;
+    .preview-toolbar-group:not(.preview-dimensions-group) {
+        display: contents !important;
+    }
+
+    .preview-toolbar .btn,
+    .preview-toolbar .setting-checkbox-label {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        text-align: center !important;
+        height: 34px !important;
+        padding: 0 8px !important;
+        font-size: 0.74rem !important;
+        white-space: nowrap !important;
+        box-sizing: border-box !important;
+    }
+
+    .preview-dimensions-group {
+        order: 10 !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding-top: 6px !important;
+        margin-top: 2px !important;
+        border-top: 1px solid var(--border-color) !important;
     }
 
     .preview-dimension-control {
-        font-size: 0.76rem;
-        gap: 4px;
+        flex: 1 1 150px !important;
+        justify-content: space-between !important;
+        font-size: 0.75rem !important;
+        gap: 4px !important;
     }
 
     .dimension-slider {
-        width: 65px;
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 55px !important;
     }
 
     .dimension-input {
-        width: 44px;
+        width: 44px !important;
+        flex-shrink: 0 !important;
     }
 }
 
