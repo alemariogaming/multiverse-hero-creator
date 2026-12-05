@@ -2007,6 +2007,75 @@ body.rules-disabled .rule-helper-note {
    Lässt die Desktop-Ansicht 100% unberührt, optimiert für Handys & kleine Screens
    ========================================================================== */
 
+/* Desktop-Basisregeln für Layout-Klassen (exakt identisch zur vorherigen Darstellung) */
+.header-hero-select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.traits-tags-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+}
+
+.traits-column,
+.tags-column {
+    min-width: 0;
+}
+
+.traits-sub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 10px;
+}
+
+.traits-sub-title,
+.tags-sub-title {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.tags-sub-title {
+    margin-bottom: 10px;
+}
+
+.traits-sub-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.tags-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.tags-input-row #tag-picker-select {
+    flex: 1;
+    min-width: 170px;
+}
+
+.tags-input-row #tag-input {
+    flex: 1;
+    min-width: 130px;
+}
+
+.bio-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
 /* 1. Sheet Preview Wrapper für saubere Zentrierung & horizontales Scrollen */
 .sheet-preview-wrapper {
     width: 100%;
@@ -2016,6 +2085,12 @@ body.rules-disabled .rule-helper-note {
 }
 
 @media (max-width: 850px) {
+    /* Traits & Tags untereinander stapeln statt quetschen */
+    .traits-tags-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
     /* Horizontales Wischen für den A4-Druckbogen auf Tablets & Smartphones */
     .sheet-preview-wrapper {
         display: block;
@@ -2065,6 +2140,12 @@ body.rules-disabled .rule-helper-note {
     .rule-helper-note {
         max-height: none !important;
         padding: 10px 12px;
+    }
+
+    /* Biografie-Felder untereinander stapeln */
+    .bio-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
     }
 }
 
@@ -2126,32 +2207,58 @@ body.rules-disabled .rule-helper-note {
         white-space: nowrap !important;
     }
 
+    /* Werkzeugleiste: Alle Buttons fließen in sauberen Reihen nebeneinander statt Pyramide */
     .header-actions {
         grid-area: unset !important;
         width: 100% !important;
-        justify-content: center !important;
-        gap: 5px !important;
+        display: flex !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
         flex-wrap: wrap !important;
     }
 
     .header-btn-group {
+        display: contents !important;
+    }
+
+    .header-hero-select-wrap {
+        display: flex !important;
         width: 100% !important;
-        justify-content: center !important;
-        flex-wrap: wrap !important;
-        gap: 5px !important;
+        flex: 1 1 100% !important;
+        align-items: center !important;
+        gap: 6px !important;
     }
 
     .header-select {
-        flex: 1 1 140px !important;
-        min-width: 130px !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: 100% !important;
         max-width: 100% !important;
         height: 36px !important;
     }
 
-    .header-rule-toggle {
-        font-size: 0.78rem !important;
-        padding: 0 8px !important;
+    .header-hero-select-wrap #btn-delete-hero {
+        flex: 0 0 auto !important;
+        width: 36px !important;
         height: 36px !important;
+        padding: 0 !important;
+        justify-content: center !important;
+    }
+
+    .header-actions .btn:not(#btn-delete-hero),
+    .header-actions .header-rule-toggle {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        text-align: center !important;
+        height: 34px !important;
+        padding: 0 7px !important;
+        font-size: 0.74rem !important;
+        white-space: nowrap !important;
+    }
+
+    .header-rule-toggle input[type="checkbox"] {
+        width: 13px !important;
+        height: 13px !important;
     }
 
     .header-divider {
@@ -2171,23 +2278,63 @@ body.rules-disabled .rule-helper-note {
         padding: 14px 10px !important;
         margin-bottom: 14px !important;
         border-radius: var(--radius-sm) !important;
+        max-width: 100% !important;
+        overflow-x: clip !important;
     }
 
-    /* Sektions-Kopfzeilen mit Buttons (+ Kraft, Kompendium) */
+    /* Sektions-Kopfzeilen mit langen Titeln & Buttons */
     .section-header {
         flex-wrap: wrap !important;
         gap: 8px !important;
     }
 
     .section-title {
-        font-size: 0.98rem !important;
+        order: 1 !important;
+        flex: 1 1 0% !important;
+        flex-shrink: 1 !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 0.92rem !important;
+        letter-spacing: 0.3px !important;
+        line-height: 1.3 !important;
+        gap: 8px !important;
+        align-items: flex-start !important;
+        margin-right: 0 !important;
+    }
+
+    .section-title > span:not(.badge-num) {
+        min-width: 0 !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+    }
+
+    .section-title .badge-num {
+        flex-shrink: 0 !important;
+        margin-top: 1px !important;
+    }
+
+    .section-toggle-btn {
+        order: 2 !important;
+        flex-shrink: 0 !important;
+        margin-left: auto !important;
+    }
+
+    .section-header-actions,
+    .section-header > [data-i18n="section_2_formula"] {
+        order: 3 !important;
+        width: 100% !important;
+        margin-left: 0 !important;
     }
 
     .section-header-actions {
-        width: 100% !important;
-        margin-left: 0 !important;
         justify-content: stretch !important;
+        flex-wrap: wrap !important;
         gap: 6px !important;
+    }
+
+    .section-header-actions .setting-checkbox-label {
+        flex: 1 1 100% !important;
+        justify-content: center !important;
     }
 
     .section-header-actions .btn {
@@ -2200,9 +2347,14 @@ body.rules-disabled .rule-helper-note {
     }
 
     /* Identität & Profil */
+    .form-grid,
     .identity-grid {
         grid-template-columns: 1fr !important;
         gap: 10px !important;
+    }
+
+    .form-group {
+        min-width: 0 !important;
     }
 
     #char-history, #char-personality {
@@ -2220,6 +2372,57 @@ body.rules-disabled .rule-helper-note {
         margin-bottom: 0 !important;
     }
 
+    /* Traits & Tags Bereich */
+    .traits-sub-header {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+
+    .traits-sub-title {
+        width: 100% !important;
+        justify-content: flex-start !important;
+    }
+
+    .traits-sub-actions {
+        width: 100% !important;
+        display: flex !important;
+        gap: 6px !important;
+    }
+
+    .traits-sub-actions .btn {
+        flex: 1 !important;
+        min-height: 36px !important;
+        padding: 6px 8px !important;
+        font-size: 0.78rem !important;
+        justify-content: center !important;
+    }
+
+    .tags-input-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    .tags-input-row #tag-picker-select {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .tags-input-row #tag-input {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }
+
+    .tags-input-row #btn-add-tag {
+        flex: 0 0 auto !important;
+        min-height: 36px !important;
+        white-space: nowrap !important;
+    }
+
     /* Traits-Einträge */
     .trait-item {
         flex-direction: column !important;
@@ -2228,6 +2431,11 @@ body.rules-disabled .rule-helper-note {
     }
 
     .trait-item > div:first-child {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .trait-item .trait-name {
         width: 100% !important;
     }
 
@@ -2386,6 +2594,7 @@ body.rules-disabled .rule-helper-note {
 
     .damage-bonus-row {
         font-size: 0.7rem !important;
+        flex-wrap: wrap !important;
     }
 
     /* Fortbewegung */

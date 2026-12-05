@@ -33,14 +33,16 @@
             <div class="header-actions">
                 <!-- Gruppe 1: Helden-Verwaltung & Datei -->
                 <div class="header-btn-group" title="Helden-Verwaltung und Datei-Sicherung">
-                    <select id="preset-select" class="header-select" title="Charakter wählen oder neues Blatt anlegen">
-                        <option value="" data-i18n="preset_default">★ Helden-Verwaltung...</option>
-                        <option value="blank" data-i18n="preset_blank">+ Neues leeres Blatt (Rank 1)</option>
-                    </select>
+                    <div class="header-hero-select-wrap">
+                        <select id="preset-select" class="header-select" title="Charakter wählen oder neues Blatt anlegen">
+                            <option value="" data-i18n="preset_default">★ Helden-Verwaltung...</option>
+                            <option value="blank" data-i18n="preset_blank">+ Neues leeres Blatt (Rank 1)</option>
+                        </select>
 
-                    <button id="btn-delete-hero" class="btn btn-secondary btn-sm" title="Ausgewählten Helden löschen" style="display: none;" data-i18n-title="btn_delete_hero_title">
-                        <span style="color: #ef4444; font-weight: 800; font-size: 0.85rem;">✕</span>
-                    </button>
+                        <button id="btn-delete-hero" class="btn btn-secondary btn-sm" title="Ausgewählten Helden löschen" style="display: none;" data-i18n-title="btn_delete_hero_title">
+                            <span style="color: #ef4444; font-weight: 800; font-size: 0.85rem;">✕</span>
+                        </button>
+                    </div>
 
                     <button id="btn-import-json" class="btn btn-secondary btn-sm" title="Charakterdatei öffnen (.json)">
                         <span data-i18n="btn_open">📂 Öffnen</span>
@@ -552,15 +554,15 @@
                 </span>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px;">
+            <div class="traits-tags-grid">
                 <!-- Traits -->
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h3 style="font-size: 0.95rem; text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
-                            Traits
+                <div class="traits-column">
+                    <div class="traits-sub-header">
+                        <h3 class="traits-sub-title">
+                            <span>Traits</span>
                             <span id="trait-count-badge" class="badge-num">0</span>
                         </h3>
-                        <div style="display: flex; gap: 6px;">
+                        <div class="traits-sub-actions">
                             <button id="btn-open-traits-compendium" class="btn btn-secondary btn-sm" title="Aus offizieller Liste wählen">
                                 <span data-i18n="btn_compendium_traits">📖 Aus Bibliothek</span>
                             </button>
@@ -573,13 +575,13 @@
                 </div>
 
                 <!-- Tags -->
-                <div>
-                    <h3 style="font-size: 0.95rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;">Tags</h3>
-                    <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                        <select id="tag-picker-select" class="form-select" style="flex: 1; min-width: 170px;">
+                <div class="tags-column">
+                    <h3 class="tags-sub-title">Tags</h3>
+                    <div class="tags-input-row">
+                        <select id="tag-picker-select" class="form-select">
                             <option value="" data-i18n="tag_picker_default">★ Tag aus Liste wählen...</option>
                         </select>
-                        <input type="text" id="tag-input" class="form-input" style="flex: 1; min-width: 130px;" placeholder="Oder eigener Tag..." data-i18n-placeholder="ph_tag_custom">
+                        <input type="text" id="tag-input" class="form-input" placeholder="Oder eigener Tag..." data-i18n-placeholder="ph_tag_custom">
                         <button id="btn-add-tag" class="btn btn-secondary btn-sm">
                             <span data-i18n="btn_add_tag">+ Neuer Tag</span>
                         </button>
@@ -598,7 +600,7 @@
                 </h2>
             </div>
             
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="bio-grid">
                 <div class="form-group">
                     <label class="form-label" for="char-history" data-i18n="lbl_history">Geschichte & Werdegang</label>
                     <textarea id="char-history" class="form-textarea" rows="12" placeholder="Eigene Heldengeschichte und Ursprung..." data-i18n-placeholder="ph_char_history"></textarea>
