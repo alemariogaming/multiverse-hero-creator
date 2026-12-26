@@ -683,6 +683,88 @@ body {
     background-color: var(--bg-card-hover);
     color: var(--text-muted);
     border: 1px solid var(--border-color);
+}
+
+/* Vital Override Inputs (Health / Focus / Initiative) */
+.vital-override-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 36px;
+}
+
+.vital-metric-input {
+    font-size: 1.25rem !important;
+    font-weight: 900 !important;
+    text-align: center;
+    width: 86px !important;
+    padding: 3px 6px !important;
+}
+
+.vital-metric-input:disabled {
+    background: transparent !important;
+    border-color: transparent !important;
+    opacity: 1 !important;
+    cursor: default;
+    -moz-appearance: textfield;
+}
+
+.vital-metric-input:disabled::-webkit-outer-spin-button,
+.vital-metric-input:disabled::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.vital-edge-suffix {
+    font-size: 1.2rem;
+    font-weight: 900;
+}
+
+/* Multi-Origin / Multi-Occupation Editor */
+.form-group-multi {
+    grid-column: span 2;
+}
+
+.multi-field-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.multi-field-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.multi-field-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.multi-field-row .input-with-select-wrap {
+    flex: 1;
+}
+
+.btn-xs {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+}
+
+.trait-custom-detail-row {
+    margin-bottom: 6px;
+}
+
+@media (max-width: 680px) {
+    .form-group-multi {
+        grid-column: span 1;
+    }
+}
     border-radius: var(--radius-sm);
     text-align: center;
     flex-shrink: 0;

@@ -127,13 +127,18 @@ document.addEventListener('DOMContentLoaded', () => {
         rank: document.getElementById('char-rank'),
         karma: document.getElementById('char-karma'),
         btnResetKarma: document.getElementById('btn-reset-karma'),
-        valHealthMax: document.getElementById('val-health-max'),
+        healthMaxInput: document.getElementById('char-health-max'),
+        btnResetHealth: document.getElementById('btn-reset-health'),
         drHealth: document.getElementById('char-dr-health'),
         autoDrHealthBadge: document.getElementById('auto-dr-health-badge'),
-        valFocusMax: document.getElementById('val-focus-max'),
+        focusMaxInput: document.getElementById('char-focus-max'),
+        btnResetFocus: document.getElementById('btn-reset-focus'),
         drFocus: document.getElementById('char-dr-focus'),
         autoDrFocusBadge: document.getElementById('auto-dr-focus-badge'),
-        valInitiative: document.getElementById('val-initiative-display'),
+        autoFocusBonusBadge: document.getElementById('auto-focus-bonus-badge'),
+        initiativeBaseInput: document.getElementById('char-initiative-base'),
+        valInitiativeEdgeSuffix: document.getElementById('val-initiative-edge-suffix'),
+        btnResetInitiative: document.getElementById('btn-reset-initiative'),
         initiativeEdge: document.getElementById('char-initiative-edge'),
         autoInitEdgeBadge: document.getElementById('auto-init-edge-badge'),
         thematicBonusPill: document.getElementById('thematic-bonus-pill'),
@@ -150,12 +155,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hair: document.getElementById('char-hair'),
         size: document.getElementById('char-size'),
         distFeatures: document.getElementById('char-dist-features'),
-        origin: document.getElementById('char-origin'),
-        originPresetSelect: document.getElementById('origin-preset-select'),
-        origin2: document.getElementById('char-origin-2'),
-        origin2PresetSelect: document.getElementById('origin-2-preset-select'),
-        occupation: document.getElementById('char-occupation'),
-        occupationPresetSelect: document.getElementById('occupation-preset-select'),
+        originsListEditor: document.getElementById('origins-list-editor'),
+        btnAddOrigin: document.getElementById('btn-add-origin'),
+        occupationsListEditor: document.getElementById('occupations-list-editor'),
+        btnAddOccupation: document.getElementById('btn-add-occupation'),
         identity: document.getElementById('char-identity'),
         base: document.getElementById('char-base'),
         teams: document.getElementById('char-teams'),
@@ -255,9 +258,10 @@ document.addEventListener('DOMContentLoaded', () => {
         mentorTagEditor: document.getElementById('mentor-tag-editor'),
         mentorNameInput: document.getElementById('mentor-name-input'),
 
-        // Texte (History & Personality)
+        // Texte (History, Personality & Notes)
         history: document.getElementById('char-history'),
         personality: document.getElementById('char-personality'),
+        notes: document.getElementById('char-notes'),
 
         // Navigation Tabs & Main Views
         mainContent: document.querySelector('.main-content'),
@@ -362,47 +366,100 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     // 2. Initialisierung & Dropdowns
     // -------------------------------------------------------------------------
-    function populateDropdowns() {
-        const origins = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('origins') : {};
-        const occupations = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('occupations') : {};
-        const sizes = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('sizes') : {};
-        const identities = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('identities') : {};
-
-        const currentOrigin = character.origin || '';
-        const currentOrigin2 = character.origin2 || '';
-        const currentOccupation = character.occupation || '';
-        const currentSize = character.size || 'Average';
-        const currentIdentity = character.identity || 'Geheim';
-
+    function renderMultiFieldList(container, list, presetsObj, placeholderText, presetTitle, onUpdate) {
+        if (!container) return;
         const optPresetLabel = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('opt_pick_preset') : '★ Vorgabe...';
-
-        const originOptionsHtml = `<option value="">${escapeHtml(optPresetLabel)}</option>` + 
-            Object.entries(origins).map(([val, label]) => 
+        const titleDel = i18nText('btn_delete_title', null, 'Entfernen');
+        const optionsHtml = `<option value="">${escapeHtml(optPresetLabel)}</option>` +
+            Object.entries(presetsObj).map(([val, label]) =>
                 `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`
             ).join('');
 
-        if (elements.originPresetSelect) {
-            elements.originPresetSelect.innerHTML = originOptionsHtml;
-        }
-        if (elements.origin) {
-            elements.origin.value = currentOrigin;
-        }
-        if (elements.origin2PresetSelect) {
-            elements.origin2PresetSelect.innerHTML = originOptionsHtml;
-        }
-        if (elements.origin2) {
-            elements.origin2.value = currentOrigin2;
-        }
+        const rows = (Array.isArray(list) && list.length > 0) ? list : [''];
+        container.innerHTML = rows.map((val, idx) => `
+            <div class="multi-field-row" data-index="${idx}">
+                <div class="input-with-select-wrap">
+                    <input type="text" class="form-input multi-field-input" value="${escapeHtml(val || '')}" placeholder="${escapeHtml(placeholderText)}">
+                    <select class="form-select form-select-addon multi-field-select" title="${escapeHtml(presetTitle)}">
+                        ${optionsHtml}
+                    </select>
+                </div>
+                ${rows.length > 1 ? `<button type="button" class="btn btn-danger btn-xs btn-remove-multi" data-index="${idx}" title="${escapeHtml(titleDel)}">✕</button>` : ''}
+            </div>
+        `).join('');
 
-        if (elements.occupationPresetSelect) {
-            elements.occupationPresetSelect.innerHTML = `<option value="">${escapeHtml(optPresetLabel)}</option>` + 
-                Object.entries(occupations).map(([val, label]) => 
-                    `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`
-                ).join('');
+        container.querySelectorAll('.multi-field-input').forEach((input, idx) => {
+            input.addEventListener('input', e => {
+                onUpdate('set', idx, e.target.value, false);
+            });
+        });
+
+        container.querySelectorAll('.multi-field-select').forEach((sel, idx) => {
+            sel.addEventListener('change', e => {
+                const v = e.target.value;
+                if (!v) return;
+                e.target.value = '';
+                onUpdate('set', idx, v, true);
+            });
+        });
+
+        container.querySelectorAll('.btn-remove-multi').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.index, 10);
+                onUpdate('remove', idx, '', true);
+            });
+        });
+    }
+
+    function renderOriginsEditor() {
+        const origins = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('origins') : {};
+        const ph = i18nText('ph_origin_entry', null, 'z.B. High-Tech, Mutant, Alien...');
+        const title = i18nText('title_origin_preset', null, 'Offizielle Herkunft auswählen');
+        if (!Array.isArray(character.origins) || character.origins.length === 0) {
+            character.origins = [''];
         }
-        if (elements.occupation) {
-            elements.occupation.value = currentOccupation;
+        renderMultiFieldList(elements.originsListEditor, character.origins, origins, ph, title, (action, idx, val, fullRefresh) => {
+            if (action === 'remove') {
+                character.origins.splice(idx, 1);
+                if (character.origins.length === 0) character.origins = [''];
+            } else {
+                character.origins[idx] = val;
+            }
+            syncOriginArray();
+            syncOriginOccupationGrants();
+            renderAll(fullRefresh);
+        });
+    }
+
+    function renderOccupationsEditor() {
+        const occupations = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('occupations') : {};
+        const ph = i18nText('ph_occupation_entry', null, 'z.B. Adventurer, Scientist, Student...');
+        const title = i18nText('title_occupation_preset', null, 'Offiziellen Beruf auswählen');
+        if (!Array.isArray(character.occupations) || character.occupations.length === 0) {
+            character.occupations = [''];
         }
+        renderMultiFieldList(elements.occupationsListEditor, character.occupations, occupations, ph, title, (action, idx, val, fullRefresh) => {
+            if (action === 'remove') {
+                character.occupations.splice(idx, 1);
+                if (character.occupations.length === 0) character.occupations = [''];
+            } else {
+                character.occupations[idx] = val;
+            }
+            syncOriginArray();
+            syncOriginOccupationGrants();
+            renderAll(fullRefresh);
+        });
+    }
+
+    function populateDropdowns() {
+        const sizes = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('sizes') : {};
+        const identities = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('identities') : {};
+
+        const currentSize = character.size || 'Average';
+        const currentIdentity = character.identity || 'Geheim';
+
+        renderOriginsEditor();
+        renderOccupationsEditor();
 
         if (elements.size) {
             elements.size.innerHTML = Object.entries(sizes).map(([val, label]) => 
@@ -444,7 +501,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (renderLists) {
                 sortCharacterEntries({ skipIfFocused: true });
             }
-            const derived = MMRPG_RULES.calculateDerivedStats(character);
+            const derived = MMRPG_RULES.calculateDerivedStats(character, { ignoreVitalOverrides: ruleCompliance });
 
             // Basis-Metriken (0 explizit erlauben)
             elements.rank.value = character.rank || 1;
@@ -458,7 +515,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.btnResetKarma) {
                 elements.btnResetKarma.style.display = derived.isKarmaOverridden ? 'inline-flex' : 'none';
             }
-            elements.valHealthMax.textContent = derived.maxHealth;
+
+            const manualHint = ruleCompliance ? i18nText('title_vital_manual_hint', null, 'Deaktiviere Regeln befolgen für manuelle Überschreibung') : '';
+            if (elements.healthMaxInput) {
+                elements.healthMaxInput.disabled = ruleCompliance;
+                elements.healthMaxInput.title = manualHint;
+                if (!(document.activeElement === elements.healthMaxInput && elements.healthMaxInput.value.trim() === '')) {
+                    elements.healthMaxInput.value = derived.maxHealth;
+                }
+            }
+            if (elements.btnResetHealth) {
+                elements.btnResetHealth.style.display = (!ruleCompliance && derived.isHealthOverridden) ? 'inline-flex' : 'none';
+            }
             if (document.activeElement !== elements.drHealth) {
                 elements.drHealth.value = character.damageReductionHealth !== undefined ? character.damageReductionHealth : '—';
             }
@@ -472,7 +540,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.autoDrHealthBadge.style.display = 'none';
                 }
             }
-            elements.valFocusMax.textContent = derived.maxFocus;
+            if (elements.focusMaxInput) {
+                elements.focusMaxInput.disabled = ruleCompliance;
+                elements.focusMaxInput.title = manualHint;
+                if (!(document.activeElement === elements.focusMaxInput && elements.focusMaxInput.value.trim() === '')) {
+                    elements.focusMaxInput.value = derived.maxFocus;
+                }
+            }
+            if (elements.btnResetFocus) {
+                elements.btnResetFocus.style.display = (!ruleCompliance && derived.isFocusOverridden) ? 'inline-flex' : 'none';
+            }
+            if (elements.autoFocusBonusBadge) {
+                if (derived.autoFocusBonus > 0) {
+                    elements.autoFocusBonusBadge.textContent = `${i18nText('lbl_auto_short', null, 'Auto')}: +${derived.autoFocusBonus} (Battle Ready)`;
+                    elements.autoFocusBonusBadge.style.display = 'inline-flex';
+                } else {
+                    elements.autoFocusBonusBadge.textContent = '';
+                    elements.autoFocusBonusBadge.style.display = 'none';
+                }
+            }
             if (document.activeElement !== elements.drFocus) {
                 elements.drFocus.value = character.damageReductionFocus !== undefined ? character.damageReductionFocus : '—';
             }
@@ -486,7 +572,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.autoDrFocusBadge.style.display = 'none';
                 }
             }
-            elements.valInitiative.textContent = derived.initiative.text;
+            if (elements.initiativeBaseInput) {
+                elements.initiativeBaseInput.disabled = ruleCompliance;
+                elements.initiativeBaseInput.title = manualHint;
+                if (!(document.activeElement === elements.initiativeBaseInput && (elements.initiativeBaseInput.value.trim() === '' || elements.initiativeBaseInput.value.trim() === '-'))) {
+                    elements.initiativeBaseInput.value = derived.initiative.base;
+                }
+            }
+            if (elements.valInitiativeEdgeSuffix) {
+                elements.valInitiativeEdgeSuffix.style.display = derived.initiative.hasEdge ? 'inline' : 'none';
+            }
+            if (elements.btnResetInitiative) {
+                elements.btnResetInitiative.style.display = (!ruleCompliance && derived.initiative.isOverridden) ? 'inline-flex' : 'none';
+            }
             elements.initiativeEdge.checked = Boolean(character.initiativeEdge);
             if (elements.autoInitEdgeBadge) {
                 elements.autoInitEdgeBadge.style.display = (derived.initiative && derived.initiative.autoEdge) ? 'inline-flex' : 'none';
@@ -504,7 +602,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const traitsAllowedLabel = limits.freeTraits > 0 ? `${limits.allowedTraits} (+${limits.freeTraits})` : limits.allowedTraits;
+            const freeLabel = i18nText('traits_free_suffix_label', null, 'Origin/Beruf');
+            const traitsAllowedLabel = limits.freeTraits > 0 ? `${limits.allowedTraits} (+${limits.freeTraits} ${freeLabel})` : limits.allowedTraits;
             if (elements.rankLimitsDisplay) {
                 elements.rankLimitsDisplay.innerHTML = (typeof MMRPG_I18N !== 'undefined')
                     ? MMRPG_I18N.t('rank_limits_display', {
@@ -638,9 +737,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.hair.value = character.hair || '';
                 elements.size.value = character.size || MMRPG_RULES.SIZES[0];
                 elements.distFeatures.value = character.distinguishingFeatures || '';
-                elements.origin.value = character.origin || '';
-                if (elements.origin2) elements.origin2.value = character.origin2 || '';
-                elements.occupation.value = character.occupation || '';
+                renderOriginsEditor();
+                renderOccupationsEditor();
                 elements.identity.value = character.identity || 'Geheim';
                 elements.base.value = character.base || '';
                 elements.teams.value = character.teams || '';
@@ -740,6 +838,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Texte
                 elements.history.value = character.history || '';
                 elements.personality.value = character.personality || '';
+                if (elements.notes) elements.notes.value = character.notes || '';
 
                 // Listen
                 renderPowers();
@@ -1083,7 +1182,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTraits() {
         const limits = MMRPG_RULES.calculateRuleLimits(character);
         if (elements.traitCountBadge) {
-            const freeSuffix = limits.freeTraits > 0 ? ` (+${limits.freeTraits})` : '';
+            const freeLabel = i18nText('traits_free_suffix_label', null, 'Origin/Beruf');
+            const freeSuffix = limits.freeTraits > 0 ? ` (+${limits.freeTraits} ${freeLabel})` : '';
             elements.traitCountBadge.textContent = ruleCompliance ? `${limits.actualBudgetTraits} / ${limits.allowedTraits}${freeSuffix}` : limits.actualTraits;
         }
 
@@ -1109,11 +1209,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const sourceBadgeHtml = (t.autoSource === 'origin' || t.autoSource === 'occupation')
                 ? `<div style="margin-bottom: 4px;"><span class="auto-source-badge source-${t.autoSource}">${escapeHtml(i18nText(t.autoSource === 'origin' ? 'badge_origin_grant' : 'badge_occupation_grant'))}</span></div>`
                 : '';
+            const isSurprisingPower = /^surprising\s+power$/i.test((t.name || '').trim());
+            const phSurprising = i18nText('ph_surprising_power_detail', null, 'Gewählte Kraft / Zusatzinfo...');
             return `
             <div class="trait-item">
                 <div style="flex: 1;">
                     ${sourceBadgeHtml}
                     <input type="text" class="form-input trait-name" value="${escapeHtml(t.name || '')}" placeholder="${escapeHtml(phName)}" style="font-weight: bold; margin-bottom: 4px;">
+                    ${isSurprisingPower ? `
+                    <div class="trait-custom-detail-row">
+                        <input type="text" class="form-input trait-custom-detail" value="${escapeHtml(t.customDetail || '')}" placeholder="${escapeHtml(phSurprising)}">
+                    </div>
+                    ` : ''}
                     <textarea class="form-input form-textarea trait-desc" rows="4" placeholder="${escapeHtml(phDesc)}">${escapeHtml(displayDesc)}</textarea>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
@@ -1128,13 +1235,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
 
         elements.traitsList.querySelectorAll('.trait-name').forEach((input, idx) => {
-            input.addEventListener('input', e => { character.traits[idx].name = e.target.value; renderAll(false); });
+            input.addEventListener('input', e => {
+                const wasSurprising = /^surprising\s+power$/i.test((character.traits[idx].name || '').trim());
+                character.traits[idx].name = e.target.value;
+                const isNowSurprising = /^surprising\s+power$/i.test((e.target.value || '').trim());
+                if (wasSurprising !== isNowSurprising) {
+                    renderTraits();
+                }
+                renderAll(false);
+            });
             input.addEventListener('blur', () => {
                 sortCharacterEntries();
                 renderTraits();
                 updatePrintSheet();
                 saveCharacterLocally();
             });
+        });
+        elements.traitsList.querySelectorAll('.trait-custom-detail').forEach(input => {
+            const itemEl = input.closest('.trait-item');
+            const idx = Array.from(elements.traitsList.querySelectorAll('.trait-item')).indexOf(itemEl);
+            if (idx >= 0) {
+                input.addEventListener('input', e => {
+                    character.traits[idx].customDetail = e.target.value;
+                    saveCharacterLocally();
+                    updatePrintSheet();
+                });
+            }
         });
         elements.traitsList.querySelectorAll('.trait-desc').forEach((input, idx) => {
             input.addEventListener('input', e => { character.traits[idx].description = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
@@ -1474,22 +1600,27 @@ document.addEventListener('DOMContentLoaded', () => {
         { el: elements.hair, prop: 'hair' },
         { el: elements.size, prop: 'size' },
         { el: elements.distFeatures, prop: 'distinguishingFeatures' },
-        { el: elements.origin, prop: 'origin' },
-        { el: elements.origin2, prop: 'origin2' },
-        { el: elements.occupation, prop: 'occupation' },
         { el: elements.identity, prop: 'identity' },
         { el: elements.base, prop: 'base' },
         { el: elements.teams, prop: 'teams' },
         { el: elements.drHealth, prop: 'damageReductionHealth' },
         { el: elements.drFocus, prop: 'damageReductionFocus' },
         { el: elements.history, prop: 'history' },
-        { el: elements.personality, prop: 'personality' }
+        { el: elements.personality, prop: 'personality' },
+        { el: elements.notes, prop: 'notes' }
     ];
 
     function syncOriginArray() {
-        character.origins = [character.origin, character.origin2]
-            .map(s => (s || '').trim())
-            .filter(Boolean);
+        const cleanOrigins = Array.isArray(character.origins)
+            ? character.origins.map(s => String(s || '').trim()).filter(Boolean)
+            : [];
+        character.origin = cleanOrigins[0] || '';
+        character.origin2 = cleanOrigins[1] || '';
+
+        const cleanOccs = Array.isArray(character.occupations)
+            ? character.occupations.map(s => String(s || '').trim()).filter(Boolean)
+            : [];
+        character.occupation = cleanOccs[0] || '';
     }
 
     function syncOriginOccupationGrants() {
@@ -1500,7 +1631,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!character.autoTagSources || typeof character.autoTagSources !== 'object') character.autoTagSources = {};
 
         const originGrants = MMRPG_RULES.getOriginGrants(character.origins);
-        const occGrants = MMRPG_RULES.getOccupationGrants(character.occupation);
+        const occGrants = MMRPG_RULES.getOccupationGrants(character.occupations);
 
         const desiredOriginTraits = new Set((originGrants.traits || []).map(s => s.trim().toLowerCase()));
         const desiredOccTraits = new Set((occGrants.traits || []).map(s => s.trim().toLowerCase()));
@@ -1616,39 +1747,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    if (elements.originPresetSelect) {
-        elements.originPresetSelect.addEventListener('change', (e) => {
-            const val = e.target.value;
-            if (!val) return;
-            if (elements.origin) elements.origin.value = val;
-            character.origin = val;
-            e.target.value = '';
-            syncOriginOccupationGrants();
-            renderAll();
+    if (elements.btnAddOrigin) {
+        elements.btnAddOrigin.addEventListener('click', () => {
+            if (!Array.isArray(character.origins)) character.origins = [];
+            character.origins.push('');
+            renderOriginsEditor();
+            const inputs = elements.originsListEditor ? elements.originsListEditor.querySelectorAll('.multi-field-input') : [];
+            if (inputs.length) inputs[inputs.length - 1].focus();
         });
     }
 
-    if (elements.origin2PresetSelect) {
-        elements.origin2PresetSelect.addEventListener('change', (e) => {
-            const val = e.target.value;
-            if (!val) return;
-            if (elements.origin2) elements.origin2.value = val;
-            character.origin2 = val;
-            e.target.value = '';
-            syncOriginOccupationGrants();
-            renderAll();
-        });
-    }
-
-    if (elements.occupationPresetSelect) {
-        elements.occupationPresetSelect.addEventListener('change', (e) => {
-            const val = e.target.value;
-            if (!val) return;
-            if (elements.occupation) elements.occupation.value = val;
-            character.occupation = val;
-            e.target.value = '';
-            syncOriginOccupationGrants();
-            renderAll();
+    if (elements.btnAddOccupation) {
+        elements.btnAddOccupation.addEventListener('click', () => {
+            if (!Array.isArray(character.occupations)) character.occupations = [];
+            character.occupations.push('');
+            renderOccupationsEditor();
+            const inputs = elements.occupationsListEditor ? elements.occupationsListEditor.querySelectorAll('.multi-field-input') : [];
+            if (inputs.length) inputs[inputs.length - 1].focus();
         });
     }
 
@@ -1704,6 +1819,95 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.btnResetKarma.addEventListener('click', () => {
             character.karmaManualOverride = false;
             delete character.karma;
+            renderAll(false);
+        });
+    }
+
+    // Manuelle Überschreibung für Health, Focus & Initiative (aktiv wenn Regeln deaktiviert)
+    if (elements.healthMaxInput) {
+        elements.healthMaxInput.addEventListener('input', e => {
+            if (ruleCompliance) return;
+            const raw = e.target.value.trim();
+            if (raw === '') return;
+            const parsed = parseInt(raw, 10);
+            if (!isNaN(parsed)) {
+                character.healthManualOverride = true;
+                character.manualHealth = Math.max(0, parsed);
+                renderAll(false);
+            }
+        });
+        elements.healthMaxInput.addEventListener('blur', e => {
+            if (ruleCompliance) return;
+            if (e.target.value.trim() === '') {
+                character.healthManualOverride = false;
+                character.manualHealth = null;
+                renderAll(false);
+            }
+        });
+    }
+    if (elements.btnResetHealth) {
+        elements.btnResetHealth.addEventListener('click', () => {
+            character.healthManualOverride = false;
+            character.manualHealth = null;
+            renderAll(false);
+        });
+    }
+
+    if (elements.focusMaxInput) {
+        elements.focusMaxInput.addEventListener('input', e => {
+            if (ruleCompliance) return;
+            const raw = e.target.value.trim();
+            if (raw === '') return;
+            const parsed = parseInt(raw, 10);
+            if (!isNaN(parsed)) {
+                character.focusManualOverride = true;
+                character.manualFocus = Math.max(0, parsed);
+                renderAll(false);
+            }
+        });
+        elements.focusMaxInput.addEventListener('blur', e => {
+            if (ruleCompliance) return;
+            if (e.target.value.trim() === '') {
+                character.focusManualOverride = false;
+                character.manualFocus = null;
+                renderAll(false);
+            }
+        });
+    }
+    if (elements.btnResetFocus) {
+        elements.btnResetFocus.addEventListener('click', () => {
+            character.focusManualOverride = false;
+            character.manualFocus = null;
+            renderAll(false);
+        });
+    }
+
+    if (elements.initiativeBaseInput) {
+        elements.initiativeBaseInput.addEventListener('input', e => {
+            if (ruleCompliance) return;
+            const raw = e.target.value.trim();
+            if (raw === '' || raw === '-') return;
+            const parsed = parseInt(raw, 10);
+            if (!isNaN(parsed)) {
+                character.initiativeManualOverride = true;
+                character.manualInitiative = parsed;
+                renderAll(false);
+            }
+        });
+        elements.initiativeBaseInput.addEventListener('blur', e => {
+            if (ruleCompliance) return;
+            const raw = e.target.value.trim();
+            if (raw === '' || raw === '-') {
+                character.initiativeManualOverride = false;
+                character.manualInitiative = null;
+                renderAll(false);
+            }
+        });
+    }
+    if (elements.btnResetInitiative) {
+        elements.btnResetInitiative.addEventListener('click', () => {
+            character.initiativeManualOverride = false;
+            character.manualInitiative = null;
             renderAll(false);
         });
     }
@@ -2000,7 +2204,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updatePrintSheet(derived) {
         try {
             if (!derived) {
-                derived = MMRPG_RULES.calculateDerivedStats(character);
+                derived = MMRPG_RULES.calculateDerivedStats(character, { ignoreVitalOverrides: ruleCompliance });
             }
 
         const sortLocale = getSortLocale();
@@ -2102,7 +2306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="powers-grouped-content show-descriptions ${denseModeClass}">
                     ${sortedPowerSetEntries.length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
                     ${sortedPowerSetEntries.map(([setName, powersArray]) => `
-                        <div>
+                        <div class="power-set-group" data-set-name="${escapeHtml(setName)}">
                             <div class="power-set-group-title">${escapeHtml(setName)}</div>
                             <div class="power-bullets-list">
                                 ${powersArray.map(p => {
@@ -2131,7 +2335,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="powers-grouped-content ${denseModeClass}">
                     ${sortedPowerSetEntries.length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
                     ${sortedPowerSetEntries.map(([setName, powersArray]) => `
-                        <div>
+                        <div class="power-set-group" data-set-name="${escapeHtml(setName)}">
                             <div class="power-set-group-title">${escapeHtml(setName)}</div>
                             <div class="power-bullets-list">
                                 ${powersArray.map(p => {
@@ -2189,7 +2393,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const normalizeBioText = (txt) => String(txt || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
         const historyFormatted = normalizeBioText(character.history);
         const personalityFormatted = normalizeBioText(character.personality);
-        const totalBioLength = historyFormatted.length + personalityFormatted.length;
+        const notesFormatted = normalizeBioText(character.notes);
+        const totalBioLength = historyFormatted.length + personalityFormatted.length + notesFormatted.length;
         let bioFontSize = '8.5pt';
         let bioLineHeight = '1.22';
         if (totalBioLength > 1600) {
@@ -2207,11 +2412,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const ph = (character.portrait && character.portrait.height) ? character.portrait.height : 125;
         const pfit = (character.portrait && character.portrait.fit) ? character.portrait.fit : 'cover';
         const pUrl = (character.portrait && character.portrait.url) ? sanitizeImageUrl(character.portrait.url) : '';
+        const layout = character.sheetLayout || { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+        const colW = (Array.isArray(layout.colWidths) && layout.colWidths.length === 3) ? layout.colWidths : [27, 39, 34];
+        const traitsHStyle = (layout.traitsHeight && Number(layout.traitsHeight) > 0) ? `--traits-box-height: ${Math.round(Number(layout.traitsHeight))}px;` : '';
+        const overflowHStyle = (layout.overflowHeight && Number(layout.overflowHeight) > 0) ? `--powers-overflow-max-h: ${Math.round(Number(layout.overflowHeight))}px;` : '';
+        const traitsCustomClass = (layout.traitsHeight && Number(layout.traitsHeight) > 0) ? 'has-custom-height' : '';
 
         elements.printSheet.style.setProperty('--sheet-font-scale', String(sheetFontScale));
 
         elements.printSheet.innerHTML = `
-            <div class="official-sheet" style="--col-left-width: ${pw}px; --portrait-height: ${ph}px; --portrait-fit: ${pfit};">
+            <div class="official-sheet" style="--col-left-width: ${pw}px; --portrait-height: ${ph}px; --portrait-fit: ${pfit}; --col-1-fr: ${colW[0]}fr; --col-2-fr: ${colW[1]}fr; --col-3-fr: ${colW[2]}fr; ${traitsHStyle} ${overflowHStyle}">
                 <!-- Kopfzeile -->
                 <div class="official-header">
                     <div class="official-char-title">${escapeHtml(character.name || 'NEW HERO')}</div>
@@ -2220,6 +2430,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <!-- 3-Spalten Hauptbereich -->
                 <div class="official-grid">
+                    <div class="sheet-col-resizer no-print" data-divider="1" style="left: ${colW[0]}%;" title="${escapeHtml(i18nText('sheet_drag_col_hint', null, 'Ziehen, um Spaltenbreite anzupassen'))}"></div>
+                    <div class="sheet-col-resizer no-print" data-divider="2" style="left: ${colW[0] + colW[1]}%;" title="${escapeHtml(i18nText('sheet_drag_col_hint', null, 'Ziehen, um Spaltenbreite anzupassen'))}"></div>
                     
                     <!-- ==============================================
                          SPALTE 1: PORTRAIT, ABILITIES, DAMAGE
@@ -2406,14 +2618,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
 
                         <!-- TRAITS & TAGS (Nebeneinander wie im Buch) -->
-                        <div class="official-traits-tags-box">
+                        <div class="official-traits-tags-box ${traitsCustomClass}">
                             <div class="traits-tags-header">TRAITS & TAGS</div>
                             <div class="traits-tags-columns">
                                 <div>
                                     <div class="tt-subheading">TRAITS</div>
                                     <ul class="tt-list">
                                         ${sortedTraits.length === 0 ? `<li><em>${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_none') : 'Keine'}</em></li>` : ''}
-                                        ${sortedTraits.map(t => `<li><strong>${escapeHtml(t.name)}</strong></li>`).join('')}
+                                        ${sortedTraits.map(t => {
+                                            const detail = (t && t.customDetail) ? String(t.customDetail).trim() : '';
+                                            const displayTrait = detail ? `${t.name}: ${detail}` : (t ? t.name : '');
+                                            return `<li><strong>${escapeHtml(displayTrait)}</strong></li>`;
+                                        }).join('')}
                                     </ul>
                                 </div>
                                 <div>
@@ -2425,6 +2641,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                             </div>
                         </div>
+
+                        <div class="sheet-row-resizer no-print" data-row-resizer="traits" title="${escapeHtml(i18nText('sheet_drag_row_hint', null, 'Ziehen, um Bereichshöhe anzupassen'))}"></div>
 
                         <!-- POWERS (Gruppiert nach Kraftgruppen wie im Buch, mit optionalen Erklärungen) -->
                         <div class="official-powers-box">
@@ -2450,8 +2668,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="bio-prop-line"><strong>Gender:</strong> ${escapeHtml(character.gender || '-')} | <strong>Size:</strong> ${escapeHtml(character.size || 'Average')}</div>
                                 <div class="bio-prop-line"><strong>Eyes:</strong> ${escapeHtml(character.eyes || '-')} | <strong>Hair:</strong> ${escapeHtml(character.hair || '-')}</div>
                                 <div class="bio-prop-line"><strong>Distinguishing Features:</strong> ${escapeHtml(character.distinguishingFeatures || 'None')}</div>
-                                <div class="bio-prop-line"><strong>Occupation:</strong> ${escapeHtml(character.occupation || '-')}</div>
-                                <div class="bio-prop-line"><strong>Origin:</strong> ${escapeHtml([character.origin, character.origin2].map(s => (s || '').trim()).filter(Boolean).join(' / ') || '-')}</div>
+                                <div class="bio-prop-line"><strong>Occupation:</strong> ${escapeHtml((Array.isArray(character.occupations) && character.occupations.length ? character.occupations : [character.occupation]).map(s => (s || '').trim()).filter(Boolean).join(' / ') || '-')}</div>
+                                <div class="bio-prop-line"><strong>Origin:</strong> ${escapeHtml((Array.isArray(character.origins) && character.origins.length ? character.origins : [character.origin, character.origin2]).map(s => (s || '').trim()).filter(Boolean).join(' / ') || '-')}</div>
                                 <div class="bio-prop-line"><strong>Teams:</strong> ${escapeHtml(character.teams || '-')}</div>
                                 <div class="bio-prop-line"><strong>Base:</strong> ${escapeHtml(character.base || '-')}</div>
 
@@ -2466,8 +2684,16 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
                                     ${escapeHtml(personalityFormatted || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_personality') : 'Keine Persönlichkeitsnotizen hinterlegt.'))}
                                 </div>
+                                ${notesFormatted ? `
+                                <!-- NOTES -->
+                                <div class="bio-section-subhead">${escapeHtml(i18nText('sheet_notes_heading', null, 'NOTES'))}</div>
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                    ${escapeHtml(notesFormatted)}
+                                </div>
+                                ` : ''}
                             </div>
                         </div>
+                        <div id="powers-overflow-slot"></div>
                     </div>
 
                 </div>
@@ -2561,11 +2787,228 @@ document.addEventListener('DOMContentLoaded', () => {
             initPortraitDragResize(portraitBox);
         }
         updatePortraitControls();
-        requestAnimationFrame(() => checkPrintOverflow());
+        balancePowersOverflow(showPowerDescriptions, denseModeClass);
+        initSheetLayoutResizers();
+        requestAnimationFrame(() => {
+            balancePowersOverflow(showPowerDescriptions, denseModeClass);
+            initSheetLayoutResizers();
+            checkPrintOverflow();
+        });
 
         } catch (err) {
             console.error("Fehler beim Aktualisieren des Druckbogens:", err);
         }
+    }
+
+    function balancePowersOverflow(showPowerDescriptions, denseModeClass) {
+        if (!elements.printSheet) return;
+        const wrapper = elements.printSheet.closest('.sheet-preview-wrapper');
+        if (wrapper && wrapper.classList.contains('fullscreen-responsive-mode')) return;
+
+        const colMiddle = elements.printSheet.querySelector('.col-middle');
+        const colRight = elements.printSheet.querySelector('.col-right');
+        const powersBox = colMiddle ? colMiddle.querySelector('.official-powers-box') : null;
+        const powersContent = powersBox ? powersBox.querySelector('.powers-grouped-content') : null;
+        const bioBox = colRight ? colRight.querySelector('.official-bio-box') : null;
+        const overflowSlot = colRight ? colRight.querySelector('#powers-overflow-slot') : null;
+        if (!powersContent || !powersBox || !colMiddle || !overflowSlot) return;
+
+        const isColMiddleOverflowing = () =>
+            (powersContent.scrollHeight > powersContent.clientHeight + 2) ||
+            (powersBox.scrollHeight > powersBox.clientHeight + 2) ||
+            (colMiddle.scrollHeight > colMiddle.clientHeight + 2);
+
+        // Nur im A4-Layout ausgleichen, wenn der Container tatsächlich eine begrenzte Höhe hat
+        if (powersContent.clientHeight <= 0 || !isColMiddleOverflowing()) {
+            return;
+        }
+
+        const contTitle = i18nText('sheet_powers_cont', null, 'POWERS (FORTS.)');
+        const rowHint = i18nText('sheet_drag_row_hint', null, 'Ziehen, um Bereichshöhe anzupassen');
+        const descClass = showPowerDescriptions ? 'show-descriptions' : '';
+        overflowSlot.outerHTML = `
+            <div class="sheet-row-resizer no-print" data-row-resizer="overflow" title="${escapeHtml(rowHint)}"></div>
+            <div class="official-powers-box official-powers-overflow-box">
+                <div class="powers-header-bar">
+                    <span>${escapeHtml(contTitle)}</span>
+                </div>
+                <div class="powers-grouped-content ${descClass} ${denseModeClass}"></div>
+            </div>
+        `;
+        const overflowBox = colRight.querySelector('.official-powers-overflow-box');
+        const overflowContent = overflowBox ? overflowBox.querySelector('.powers-grouped-content') : null;
+        const overflowResizer = colRight.querySelector('.sheet-row-resizer[data-row-resizer="overflow"]');
+        if (!overflowContent) return;
+
+        const countTotalItems = () => powersContent.querySelectorAll('.power-detail-item, .power-compact-item').length;
+        let safety = 0;
+
+        while (isColMiddleOverflowing() && countTotalItems() > 1 && safety < 80) {
+            safety++;
+            const groups = powersContent.querySelectorAll('.power-set-group');
+            const lastGroup = groups.length ? groups[groups.length - 1] : null;
+            if (!lastGroup) break;
+            const list = lastGroup.querySelector('.power-bullets-list');
+            const items = list ? list.querySelectorAll('.power-detail-item, .power-compact-item') : [];
+            const lastItem = items.length ? items[items.length - 1] : null;
+            if (!lastItem) {
+                lastGroup.remove();
+                continue;
+            }
+
+            const setName = lastGroup.getAttribute('data-set-name') || '';
+            let targetGroup = Array.from(overflowContent.querySelectorAll('.power-set-group'))
+                .find(g => g.getAttribute('data-set-name') === setName);
+            if (!targetGroup) {
+                targetGroup = document.createElement('div');
+                targetGroup.className = 'power-set-group';
+                targetGroup.setAttribute('data-set-name', setName);
+                const titleEl = document.createElement('div');
+                titleEl.className = 'power-set-group-title';
+                titleEl.textContent = setName;
+                const ulEl = document.createElement('div');
+                ulEl.className = 'power-bullets-list';
+                targetGroup.appendChild(titleEl);
+                targetGroup.appendChild(ulEl);
+                overflowContent.insertBefore(targetGroup, overflowContent.firstChild);
+            }
+
+            const targetList = targetGroup.querySelector('.power-bullets-list');
+            targetList.insertBefore(lastItem, targetList.firstChild);
+
+            if (list.querySelectorAll('.power-detail-item, .power-compact-item').length === 0) {
+                lastGroup.remove();
+            }
+
+            // Stoppen, wenn Überlauf-Box selbst voll ist oder Biografie zu klein wird
+            if (overflowContent.scrollHeight > overflowContent.clientHeight + 2 || (bioBox && bioBox.clientHeight < 90)) {
+                break;
+            }
+        }
+
+        if (overflowContent.querySelectorAll('.power-detail-item, .power-compact-item').length === 0) {
+            if (overflowBox) overflowBox.remove();
+            if (overflowResizer) overflowResizer.remove();
+        }
+    }
+
+    function initSheetLayoutResizers() {
+        if (!elements.printSheet) return;
+        const sheet = elements.printSheet.querySelector('.official-sheet');
+        const grid = elements.printSheet.querySelector('.official-grid');
+        if (!sheet || !grid) return;
+
+        if (!character.sheetLayout || typeof character.sheetLayout !== 'object') {
+            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+        }
+        const layout = character.sheetLayout;
+        if (!Array.isArray(layout.colWidths) || layout.colWidths.length !== 3) {
+            layout.colWidths = [27, 39, 34];
+        }
+
+        // Horizontale 3-Spalten-Teiler
+        grid.querySelectorAll('.sheet-col-resizer').forEach(resizer => {
+            if (resizer.dataset.bound === '1') return;
+            resizer.dataset.bound = '1';
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const divider = parseInt(resizer.dataset.divider, 10);
+                const startX = e.clientX;
+                const gridRect = grid.getBoundingClientRect();
+                const gridWidth = Math.max(200, gridRect.width / (currentSheetScale || 1));
+                const startWidths = [...layout.colWidths];
+                resizer.classList.add('dragging');
+                try { resizer.setPointerCapture(e.pointerId); } catch (err) {}
+
+                const onMove = (me) => {
+                    me.preventDefault();
+                    const dx = (me.clientX - startX) / (currentSheetScale || 1);
+                    const deltaPct = (dx / gridWidth) * 100;
+                    let w0 = startWidths[0], w1 = startWidths[1], w2 = startWidths[2];
+                    const minW = 18;
+                    if (divider === 1) {
+                        const sum = startWidths[0] + startWidths[1];
+                        w0 = Math.max(minW, Math.min(sum - minW, startWidths[0] + deltaPct));
+                        w1 = sum - w0;
+                    } else {
+                        const sum = startWidths[1] + startWidths[2];
+                        w1 = Math.max(minW, Math.min(sum - minW, startWidths[1] + deltaPct));
+                        w2 = sum - w1;
+                    }
+                    layout.colWidths = [Math.round(w0 * 10) / 10, Math.round(w1 * 10) / 10, Math.round(w2 * 10) / 10];
+                    sheet.style.setProperty('--col-1-fr', `${layout.colWidths[0]}fr`);
+                    sheet.style.setProperty('--col-2-fr', `${layout.colWidths[1]}fr`);
+                    sheet.style.setProperty('--col-3-fr', `${layout.colWidths[2]}fr`);
+                    const d1 = grid.querySelector('.sheet-col-resizer[data-divider="1"]');
+                    const d2 = grid.querySelector('.sheet-col-resizer[data-divider="2"]');
+                    if (d1) d1.style.left = `${layout.colWidths[0]}%`;
+                    if (d2) d2.style.left = `${layout.colWidths[0] + layout.colWidths[1]}%`;
+                };
+
+                const onUp = (ue) => {
+                    resizer.classList.remove('dragging');
+                    try { resizer.releasePointerCapture(ue.pointerId); } catch (err) {}
+                    resizer.removeEventListener('pointermove', onMove);
+                    resizer.removeEventListener('pointerup', onUp);
+                    resizer.removeEventListener('pointercancel', onUp);
+                    saveCharacterLocally();
+                    updatePrintSheet();
+                };
+
+                resizer.addEventListener('pointermove', onMove);
+                resizer.addEventListener('pointerup', onUp);
+                resizer.addEventListener('pointercancel', onUp);
+            });
+        });
+
+        // Vertikale Bereichs-Teiler (Traits <-> Powers, Bio <-> Powers Overflow)
+        grid.querySelectorAll('.sheet-row-resizer').forEach(resizer => {
+            if (resizer.dataset.bound === '1') return;
+            resizer.dataset.bound = '1';
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const targetType = resizer.dataset.rowResizer;
+                const startY = e.clientY;
+                const traitsBox = grid.querySelector('.official-traits-tags-box');
+                const overflowBox = grid.querySelector('.official-powers-overflow-box');
+                const startH = targetType === 'traits'
+                    ? (traitsBox ? traitsBox.getBoundingClientRect().height / (currentSheetScale || 1) : 120)
+                    : (overflowBox ? overflowBox.getBoundingClientRect().height / (currentSheetScale || 1) : 180);
+                resizer.classList.add('dragging');
+                try { resizer.setPointerCapture(e.pointerId); } catch (err) {}
+
+                const onMove = (me) => {
+                    me.preventDefault();
+                    const dy = (me.clientY - startY) / (currentSheetScale || 1);
+                    if (targetType === 'traits' && traitsBox) {
+                        const nextH = Math.max(58, Math.min(420, Math.round(startH + dy)));
+                        layout.traitsHeight = nextH;
+                        traitsBox.classList.add('has-custom-height');
+                        sheet.style.setProperty('--traits-box-height', `${nextH}px`);
+                    } else if (targetType === 'overflow' && overflowBox) {
+                        const nextH = Math.max(70, Math.min(620, Math.round(startH - dy)));
+                        layout.overflowHeight = nextH;
+                        sheet.style.setProperty('--powers-overflow-max-h', `${nextH}px`);
+                    }
+                };
+
+                const onUp = (ue) => {
+                    resizer.classList.remove('dragging');
+                    try { resizer.releasePointerCapture(ue.pointerId); } catch (err) {}
+                    resizer.removeEventListener('pointermove', onMove);
+                    resizer.removeEventListener('pointerup', onUp);
+                    resizer.removeEventListener('pointercancel', onUp);
+                    saveCharacterLocally();
+                    updatePrintSheet();
+                };
+
+                resizer.addEventListener('pointermove', onMove);
+                resizer.addEventListener('pointerup', onUp);
+                resizer.addEventListener('pointercancel', onUp);
+            });
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -2799,6 +3242,7 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.btnResetPortraitSize.addEventListener('click', () => {
             if (!character.portrait) character.portrait = {};
             character.portrait.fit = 'cover';
+            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
             setPortraitDimensions(200, 125, true, true);
             updatePrintSheet();
             showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_reset') : "Standardgröße wiederhergestellt (200 × 125 px).");
@@ -2826,6 +3270,9 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 localStorage.setItem('mmrpg_sheet_font_scale', String(clamped));
             } catch (e) {}
+            if (elements.printSheet && elements.printSheet.querySelector('.official-sheet')) {
+                updatePrintSheet();
+            }
         }
         checkPrintOverflow();
     }
@@ -3952,13 +4399,28 @@ document.addEventListener('DOMContentLoaded', () => {
             : [];
         if (!char.autoTagSources || typeof char.autoTagSources !== 'object') char.autoTagSources = {};
         if (Array.isArray(char.origins) && char.origins.length > 0) {
-            if (char.origin === undefined) char.origin = char.origins[0] || '';
-            if (char.origin2 === undefined) char.origin2 = char.origins[1] || '';
+            char.origins = char.origins.map(s => String(s || '').trim()).filter(Boolean);
+            if (char.origins.length === 0) char.origins = [''];
+            char.origin = char.origins[0] || '';
+            char.origin2 = char.origins[1] || '';
         } else {
             if (char.origin === undefined) char.origin = '';
             if (char.origin2 === undefined) char.origin2 = '';
             char.origins = [char.origin, char.origin2].map(s => (s || '').trim()).filter(Boolean);
+            if (char.origins.length === 0) char.origins = [''];
         }
+        if (Array.isArray(char.occupations) && char.occupations.length > 0) {
+            char.occupations = char.occupations.map(s => String(s || '').trim()).filter(Boolean);
+            if (char.occupations.length === 0) char.occupations = [''];
+            char.occupation = char.occupations[0] || '';
+        } else {
+            if (char.occupation === undefined) char.occupation = '';
+            char.occupations = char.occupation ? [String(char.occupation).trim()] : [''];
+        }
+        if (char.notes === undefined) char.notes = '';
+        if (char.healthManualOverride === undefined) char.healthManualOverride = false;
+        if (char.focusManualOverride === undefined) char.focusManualOverride = false;
+        if (char.initiativeManualOverride === undefined) char.initiativeManualOverride = false;
         char.powers = Array.isArray(char.powers)
             ? char.powers.filter(p => p && typeof p === 'object')
             : [];
@@ -3988,6 +4450,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (char.portrait.height === undefined) char.portrait.height = 125;
         if (!char.portrait.fit) char.portrait.fit = 'cover';
         char.portrait.url = sanitizeImageUrl(char.portrait.url);
+
+        if (!char.sheetLayout || typeof char.sheetLayout !== 'object') {
+            char.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+        }
+        if (!Array.isArray(char.sheetLayout.colWidths) || char.sheetLayout.colWidths.length !== 3) {
+            char.sheetLayout.colWidths = [27, 39, 34];
+        }
     }
 
     function showToast(msg) {

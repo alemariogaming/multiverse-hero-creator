@@ -16,6 +16,7 @@ const SAMPLE_CHARACTERS = {
         origin2: "",
         origins: ["Special Training"],
         occupation: "Adventurer",
+        occupations: ["Adventurer"],
         identity: "Geheim",
         base: "",
         teams: "",
@@ -26,6 +27,11 @@ const SAMPLE_CHARACTERS = {
             width: 200,
             height: 125,
             fit: "cover"
+        },
+        sheetLayout: {
+            colWidths: [27, 39, 34],
+            traitsHeight: null,
+            overflowHeight: null
         },
         
         height: "",
@@ -46,6 +52,12 @@ const SAMPLE_CHARACTERS = {
         },
 
         initiativeEdge: false,
+        healthManualOverride: false,
+        manualHealth: null,
+        focusManualOverride: false,
+        manualFocus: null,
+        initiativeManualOverride: false,
+        manualInitiative: null,
         damageReductionHealth: "—",
         damageReductionFocus: "—",
 
@@ -72,7 +84,8 @@ const SAMPLE_CHARACTERS = {
         tags: ["Black Market Access"],
         autoTagSources: { "black market access": "occupation" },
         history: "",
-        personality: ""
+        personality: "",
+        notes: ""
     }
 };
 

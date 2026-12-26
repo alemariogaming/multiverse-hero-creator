@@ -130,7 +130,10 @@
             <!-- Health & Damage Reduction -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_health">Gesundheit</div>
-                <div id="val-health-max" class="stat-metric-value" style="color: #f87171;">30</div>
+                <div class="vital-override-row">
+                    <input type="number" id="char-health-max" class="form-input vital-metric-input" style="color: #f87171;" min="0" max="9999" value="30" disabled>
+                    <button type="button" id="btn-reset-health" class="btn-speed-auto" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_vital_reset" title="Auf Regelwert zurücksetzen" style="display: none; margin-bottom: 0;">Auto</button>
+                </div>
                 <div class="stat-metric-sub">
                     <span>DR:</span>
                     <input type="text" id="char-dr-health" class="form-input" style="width: 55px; padding: 2px 4px; text-align: center;" placeholder="—" value="—" title="Damage Reduction für Health">
@@ -142,11 +145,15 @@
             <!-- Focus & Damage Reduction -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_focus">Fokus</div>
-                <div id="val-focus-max" class="stat-metric-value" style="color: #60a5fa;">30</div>
+                <div class="vital-override-row">
+                    <input type="number" id="char-focus-max" class="form-input vital-metric-input" style="color: #60a5fa;" min="0" max="9999" value="30" disabled>
+                    <button type="button" id="btn-reset-focus" class="btn-speed-auto" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_vital_reset" title="Auf Regelwert zurücksetzen" style="display: none; margin-bottom: 0;">Auto</button>
+                </div>
                 <div class="stat-metric-sub">
                     <span>DR:</span>
                     <input type="text" id="char-dr-focus" class="form-input" style="width: 55px; padding: 2px 4px; text-align: center;" placeholder="—" value="—" title="Damage Reduction für Focus">
                     <span id="auto-dr-focus-badge" class="auto-bonus-pill" style="display: none;"></span>
+                    <span id="auto-focus-bonus-badge" class="auto-bonus-pill" style="display: none;"></span>
                     <span style="font-size: 0.65rem;">(Vig × 30)</span>
                 </div>
             </div>
@@ -154,7 +161,11 @@
             <!-- Initiative Modifier -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_initiative">Initiative-Modifier</div>
-                <div id="val-initiative-display" class="stat-metric-value" style="color: #fbbf24;">+0</div>
+                <div class="vital-override-row">
+                    <input type="number" id="char-initiative-base" class="form-input vital-metric-input" style="color: #fbbf24; width: 68px;" min="-20" max="50" value="0" disabled>
+                    <span id="val-initiative-edge-suffix" class="vital-edge-suffix" style="color: #fbbf24; display: none;">E</span>
+                    <button type="button" id="btn-reset-initiative" class="btn-speed-auto" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_vital_reset" title="Auf Regelwert zurücksetzen" style="display: none; margin-bottom: 0;">Auto</button>
+                </div>
                 <div class="stat-metric-sub">
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-main);">
                         <input type="checkbox" id="char-initiative-edge">
@@ -507,32 +518,19 @@
                     <label class="form-label" for="char-dist-features" data-i18n="lbl_dist_features">Besondere Merkmale</label>
                     <input type="text" id="char-dist-features" class="form-input" placeholder="Narben, Tätowierungen, Maske..." data-i18n-placeholder="ph_char_dist_features">
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="char-origin" data-i18n="lbl_origin_1">Herkunft 1</label>
-                    <div class="input-with-select-wrap">
-                        <input type="text" id="char-origin" class="form-input" placeholder="z.B. High-Tech, Mutant, Alien..." data-i18n-placeholder="ph_char_origin">
-                        <select id="origin-preset-select" class="form-select form-select-addon" data-i18n-title="title_origin_preset" title="Offizielle Herkunft auswählen">
-                            <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
-                        </select>
+                <div class="form-group form-group-multi">
+                    <div class="multi-field-header">
+                        <label class="form-label" data-i18n="lbl_origins_multi">Herkünfte (Origins)</label>
+                        <button type="button" id="btn-add-origin" class="btn btn-secondary btn-xs" data-i18n="btn_add_origin">+ Herkunft</button>
                     </div>
+                    <div id="origins-list-editor" class="multi-field-list"></div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="char-origin-2" data-i18n="lbl_origin_2">Herkunft 2 (optional)</label>
-                    <div class="input-with-select-wrap">
-                        <input type="text" id="char-origin-2" class="form-input" placeholder="Optional zweite Herkunft..." data-i18n-placeholder="ph_char_origin_2">
-                        <select id="origin-2-preset-select" class="form-select form-select-addon" data-i18n-title="title_origin_2_preset" title="Zweite Herkunft auswählen">
-                            <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
-                        </select>
+                <div class="form-group form-group-multi">
+                    <div class="multi-field-header">
+                        <label class="form-label" data-i18n="lbl_occupations_multi">Berufe (Occupations)</label>
+                        <button type="button" id="btn-add-occupation" class="btn btn-secondary btn-xs" data-i18n="btn_add_occupation">+ Beruf</button>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="char-occupation" data-i18n="lbl_occupation">Beruf</label>
-                    <div class="input-with-select-wrap">
-                        <input type="text" id="char-occupation" class="form-input" placeholder="z.B. Adventurer, Scientist, Student..." data-i18n-placeholder="ph_char_occupation">
-                        <select id="occupation-preset-select" class="form-select form-select-addon" data-i18n-title="title_occupation_preset" title="Offiziellen Beruf auswählen">
-                            <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
-                        </select>
-                    </div>
+                    <div id="occupations-list-editor" class="multi-field-list"></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="char-identity" data-i18n="lbl_identity">Identitätsstatus</label>
@@ -668,6 +666,10 @@
                 <div class="form-group">
                     <label class="form-label" for="char-personality" data-i18n="lbl_personality">Persönlichkeit & Motivation</label>
                     <textarea id="char-personality" class="form-textarea" rows="12" placeholder="Persönlichkeit, Werte, Kodex und Antriebe..." data-i18n-placeholder="ph_char_personality"></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label" for="char-notes" data-i18n="lbl_notes">Notizen</label>
+                    <textarea id="char-notes" class="form-textarea" rows="5" placeholder="Zusätzliche Notizen, Ausrüstung, Verbündete oder offene Ziele..." data-i18n-placeholder="ph_char_notes"></textarea>
                 </div>
             </div>
         </section>

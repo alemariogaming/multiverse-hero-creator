@@ -236,13 +236,24 @@ const MMRPG_RULES = {
     },
 
     getOccupationGrants(occupationInput) {
-        const key = this._normalizeOccupationKey(occupationInput);
-        const grant = key ? this.OCCUPATION_GRANTS[key] : null;
-        if (!grant) return { traits: [], tags: [] };
-        return {
-            traits: [...(grant.traits || [])],
-            tags: [...(grant.tags || [])]
-        };
+        const list = Array.isArray(occupationInput) ? occupationInput : [occupationInput];
+        const traits = new Set();
+        const tags = new Set();
+        list.forEach(raw => {
+            const key = this._normalizeOccupationKey(raw);
+            const grant = key ? this.OCCUPATION_GRANTS[key] : null;
+            if (grant) {
+                (grant.traits || []).forEach(t => traits.add(t));
+                (grant.tags || []).forEach(tg => tags.add(tg));
+            }
+        });
+        return { traits: [...traits], tags: [...tags] };
+    },
+
+    _countNamedTraits(traits, targetName) {
+        if (!Array.isArray(traits)) return 0;
+        const target = targetName.trim().toLowerCase();
+        return traits.filter(t => ((t && t.name ? String(t.name) : '').trim().toLowerCase() === target)).length;
     },
 
     _getHighestPowerTier(powers, baseName) {
@@ -301,7 +312,7 @@ const MMRPG_RULES = {
     /**
      * Berechnet alle abgeleiteten Werte für den Charakter
      */
-    calculateDerivedStats(char) {
+    calculateDerivedStats(char, options = {}) {
         const rank = parseInt(char.rank, 10) || 1;
         const powers = Array.isArray(char.powers) ? char.powers : [];
         const traits = Array.isArray(char.traits) ? char.traits : [];
@@ -381,8 +392,20 @@ const MMRPG_RULES = {
         };
 
         // Gesundheit & Fokus (Resilience * 30 / Vigilance * 30, offizielles Minimum je 10 bei Score <= 0)
-        const maxHealth = Math.max(10, resilience * 30);
-        const maxFocus = Math.max(10, vigilance * 30);
+        // Trait "Battle Ready" gewährt +30 Focus (bei Mehrfachauswahl stapelbar)
+        const battleReadyCount = this._countNamedTraits(traits, 'Battle Ready');
+        const autoFocusBonus = battleReadyCount * 30;
+        const autoHealth = Math.max(10, resilience * 30);
+        const autoFocus = Math.max(10, vigilance * 30) + autoFocusBonus;
+
+        const allowVitalOverrides = !options.ignoreVitalOverrides;
+        const isHealthOverridden = allowVitalOverrides && Boolean(char.healthManualOverride)
+            && char.manualHealth !== undefined && char.manualHealth !== null && char.manualHealth !== '';
+        const isFocusOverridden = allowVitalOverrides && Boolean(char.focusManualOverride)
+            && char.manualFocus !== undefined && char.manualFocus !== null && char.manualFocus !== '';
+
+        const maxHealth = isHealthOverridden ? Math.max(0, parseInt(char.manualHealth, 10) || 0) : autoHealth;
+        const maxFocus = isFocusOverridden ? Math.max(0, parseInt(char.manualFocus, 10) || 0) : autoFocus;
 
         // Offizielle Karma-Regel: Standard = Rank nur mit Tag "Heroic", sonst 0 (falls nicht manuell überschrieben)
         const defaultKarma = this.getDefaultKarma(char);
@@ -494,7 +517,10 @@ const MMRPG_RULES = {
         const hasFastReflexes = this._hasNamedTrait(traits, 'Fast Reflexes') || this._hasNamedPower(powers, 'Fast Reflexes');
         const autoInitiativeEdge = hasSpiderSense || hasFastReflexes;
         const initiativeEdge = Boolean(char.initiativeEdge) || autoInitiativeEdge;
-        const initiativeBase = vigilance;
+        const autoInitiativeBase = vigilance;
+        const isInitiativeOverridden = allowVitalOverrides && Boolean(char.initiativeManualOverride)
+            && char.manualInitiative !== undefined && char.manualInitiative !== null && char.manualInitiative !== '';
+        const initiativeBase = isInitiativeOverridden ? (parseInt(char.manualInitiative, 10) || 0) : autoInitiativeBase;
         const initiativeText = (initiativeBase >= 0 ? `+${initiativeBase}` : `${initiativeBase}`) + (initiativeEdge ? 'E' : '');
 
         // Schadensreduktion (Manueller Wert überschreibt, sofern nicht leer/'—'; sonst Auto-DR)
@@ -520,7 +546,13 @@ const MMRPG_RULES = {
             nonCombatBonuses,
             autoNonCombatBonuses,
             maxHealth,
+            autoHealth,
+            isHealthOverridden,
             maxFocus,
+            autoFocus,
+            autoFocusBonus,
+            battleReadyCount,
+            isFocusOverridden,
             damageMultipliers,
             damageBonuses,
             autoDamageBonuses,
@@ -546,6 +578,8 @@ const MMRPG_RULES = {
             },
             initiative: {
                 base: initiativeBase,
+                autoBase: autoInitiativeBase,
+                isOverridden: isInitiativeOverridden,
                 hasEdge: initiativeEdge,
                 autoEdge: autoInitiativeEdge,
                 autoEdgeSource: hasSpiderSense ? 'Spider-Sense' : (hasFastReflexes ? 'Fast Reflexes' : ''),
