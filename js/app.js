@@ -2637,7 +2637,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <!-- Initiative Modifier -->
                         <div class="badge-card official-initiative-box ${initCustomClass}">
                             <span class="badge-card-title" style="margin: 0; border: none; font-size: 7.2pt;">INITIATIVE MODIFIER</span>
-                            <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c;">${derived.initiative.text}</span>
+                            <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c; line-height: 1.05;">${derived.initiative.text}</span>
                         </div>
 
                         <div class="sheet-row-resizer no-print" data-row-resizer="initiative" title="${rowHint}"></div>
