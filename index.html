@@ -32,9 +32,9 @@
             <!-- Werkzeugleiste: Sauber gruppiert in der Mitte -->
             <div class="header-actions">
                 <!-- Gruppe 1: Helden-Verwaltung & Datei -->
-                <div class="header-btn-group" title="Helden-Verwaltung und Datei-Sicherung">
+                <div class="header-btn-group">
                     <div class="header-hero-select-wrap">
-                        <select id="preset-select" class="header-select" title="Charakter wählen oder neues Blatt anlegen">
+                        <select id="preset-select" class="header-select" data-i18n-title="title_preset_select" title="Charakter wählen oder neues Blatt anlegen">
                             <option value="" data-i18n="preset_default">★ Helden-Verwaltung...</option>
                             <option value="blank" data-i18n="preset_blank">+ Neues leeres Blatt (Rank 1)</option>
                         </select>
@@ -44,12 +44,12 @@
                         </button>
                     </div>
 
-                    <button id="btn-import-json" class="btn btn-secondary btn-sm" title="Charakterdatei öffnen (.json)">
+                    <button id="btn-import-json" class="btn btn-secondary btn-sm" data-i18n-title="title_open_json" title="Charakterdatei öffnen (.json)">
                         <span data-i18n="btn_open">📂 Öffnen</span>
                     </button>
                     <input type="file" id="file-input" accept=".json" style="display: none;">
 
-                    <button id="btn-export-json" class="btn btn-secondary btn-sm" title="Charakter im Browser sichern & als .json Datei speichern">
+                    <button id="btn-export-json" class="btn btn-secondary btn-sm" data-i18n-title="title_save_json" title="Charakter im Browser sichern & als .json Datei speichern">
                         <span data-i18n="btn_save">💾 Speichern</span>
                     </button>
                 </div>
@@ -57,8 +57,8 @@
                 <div class="header-divider" aria-hidden="true"></div>
 
                 <!-- Gruppe 2: Drucken -->
-                <div class="header-btn-group" title="Drucken und PDF-Export">
-                    <button id="btn-print" class="btn btn-secondary btn-sm header-btn-print" title="Als DIN A4 Bogen drucken oder als PDF exportieren">
+                <div class="header-btn-group">
+                    <button id="btn-print" class="btn btn-secondary btn-sm header-btn-print" data-i18n-title="title_print_pdf" title="Als DIN A4 Bogen drucken oder als PDF exportieren">
                         <span data-i18n="btn_print">🖨️ Drucken / PDF</span>
                     </button>
                 </div>
@@ -66,17 +66,17 @@
                 <div class="header-divider" aria-hidden="true"></div>
 
                 <!-- Gruppe 3: Regeln, Leeren & Einstellungen -->
-                <div class="header-btn-group" title="Regeln & Einstellungen">
-                    <label class="header-rule-toggle" title="Offizielle Regeln befolgen (Punktebudget, Limits & Caps)">
+                <div class="header-btn-group">
+                    <label class="header-rule-toggle" data-i18n-title="title_rule_toggle" title="Offizielle Regeln befolgen (Punktebudget, Limits & Caps)">
                         <input type="checkbox" id="toggle-rule-compliance" checked>
                         <span data-i18n="rule_compliance">Regeln befolgen</span>
                     </label>
 
-                    <button id="btn-reset-sheet" class="btn btn-secondary btn-sm btn-header-reset" title="Aktuellen Bogen leeren">
+                    <button id="btn-reset-sheet" class="btn btn-secondary btn-sm btn-header-reset" data-i18n-title="title_reset_sheet" title="Aktuellen Bogen leeren">
                         <span data-i18n="btn_reset">🗑️ Blatt leeren</span>
                     </button>
 
-                    <button id="btn-settings-open" class="btn btn-secondary btn-sm header-btn-settings" title="Einstellungen">
+                    <button id="btn-settings-open" class="btn btn-secondary btn-sm header-btn-settings" data-i18n-title="title_settings_open" title="Einstellungen öffnen">
                         <span>⚙️</span> <span data-i18n="btn_settings">Einstellungen</span>
                     </button>
                 </div>
@@ -84,10 +84,10 @@
 
             <!-- Ansicht Umschalter (Rechte Seite) -->
             <div class="nav-tabs" role="tablist" aria-label="Ansichtsmodus">
-                <button id="tab-editor" class="nav-tab-btn active" role="tab" title="Zurück zum Editor" data-i18n="nav_editor">
+                <button id="tab-editor" class="nav-tab-btn active" role="tab" data-i18n-title="title_nav_editor" title="Zurück zum Editor" data-i18n="nav_editor">
                     ✏️ Editor
                 </button>
-                <button id="tab-preview" class="nav-tab-btn" role="tab" title="Druckfertigen DIN A4 Bogen ansehen" data-i18n="nav_preview">
+                <button id="tab-preview" class="nav-tab-btn" role="tab" data-i18n-title="title_nav_preview" title="Druckfertigen DIN A4 Bogen ansehen" data-i18n="nav_preview">
                     📄 Bogen-Vorschau
                 </button>
             </div>
@@ -114,23 +114,27 @@
                         <option value="6">Rank 6: Cosmic</option>
                     </select>
                 </div>
-                <div id="rank-limits-display" class="stat-metric-sub">Max. Attribut: 7 | Max. Powers: 16</div>
+                <div id="rank-limits-display" class="stat-metric-sub">Max. Attribut: 4 | Powers: 0/4 | Traits: 0/1</div>
             </div>
 
             <!-- Karma -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_karma">Karma</div>
-                <input type="number" id="char-karma" class="form-input" style="font-size: 1.3rem; font-weight: 900; text-align: center;" min="0" max="20" value="4">
-                <div class="stat-metric-sub" data-i18n="stat_karma_sub">Startet standardmäßig bei Rang</div>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <input type="number" id="char-karma" class="form-input" style="font-size: 1.3rem; font-weight: 900; text-align: center; width: 72px;" min="0" max="20" value="0">
+                    <button type="button" id="btn-reset-karma" class="btn-speed-auto" data-i18n="lbl_karma_auto_reset" data-i18n-title="title_karma_reset" title="Karma auf Regelwert zurücksetzen (Rang mit Heroic, sonst 0)" style="display: none; margin-bottom: 0;">Auto</button>
+                </div>
+                <div class="stat-metric-sub" data-i18n="stat_karma_sub">Nur mit Tag „Heroic“ = Rang (sonst 0)</div>
             </div>
 
             <!-- Health & Damage Reduction -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_health">Gesundheit</div>
-                <div id="val-health-max" class="stat-metric-value" style="color: #f87171;">90</div>
+                <div id="val-health-max" class="stat-metric-value" style="color: #f87171;">30</div>
                 <div class="stat-metric-sub">
                     <span>DR:</span>
                     <input type="text" id="char-dr-health" class="form-input" style="width: 55px; padding: 2px 4px; text-align: center;" placeholder="—" value="—" title="Damage Reduction für Health">
+                    <span id="auto-dr-health-badge" class="auto-bonus-pill" style="display: none;"></span>
                     <span style="font-size: 0.65rem;">(Res × 30)</span>
                 </div>
             </div>
@@ -138,10 +142,11 @@
             <!-- Focus & Damage Reduction -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_focus">Fokus</div>
-                <div id="val-focus-max" class="stat-metric-value" style="color: #60a5fa;">90</div>
+                <div id="val-focus-max" class="stat-metric-value" style="color: #60a5fa;">30</div>
                 <div class="stat-metric-sub">
                     <span>DR:</span>
                     <input type="text" id="char-dr-focus" class="form-input" style="width: 55px; padding: 2px 4px; text-align: center;" placeholder="—" value="—" title="Damage Reduction für Focus">
+                    <span id="auto-dr-focus-badge" class="auto-bonus-pill" style="display: none;"></span>
                     <span style="font-size: 0.65rem;">(Vig × 30)</span>
                 </div>
             </div>
@@ -149,12 +154,13 @@
             <!-- Initiative Modifier -->
             <div class="stat-metric-card">
                 <div class="stat-metric-label" data-i18n="stat_initiative">Initiative-Modifier</div>
-                <div id="val-initiative-display" class="stat-metric-value" style="color: #fbbf24;">+3E</div>
+                <div id="val-initiative-display" class="stat-metric-value" style="color: #fbbf24;">+0</div>
                 <div class="stat-metric-sub">
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text-main);">
-                        <input type="checkbox" id="char-initiative-edge" checked>
+                        <input type="checkbox" id="char-initiative-edge">
                         <span data-i18n="stat_with_edge">Mit Edge (E)</span>
                     </label>
+                    <span id="auto-init-edge-badge" class="auto-bonus-pill" data-i18n="badge_auto_init_edge" style="display: none; margin-left: 4px;">Power-Auto Edge</span>
                 </div>
             </div>
         </div>
@@ -163,7 +169,7 @@
         <div class="rule-helper-note" id="rule-note-rank">
             <span class="rule-note-icon">ℹ️</span>
             <span class="rule-note-text">
-                Der Rang bestimmt das Punktebudget von <strong class="rule-base-points-num">5</strong> Ability Points, das Attribut-Maximum von <strong class="rule-cap-num">4</strong> sowie das Limit von <strong class="rule-base-powers-num">4</strong> Kräften und <strong class="rule-base-traits-num">5</strong> Traits. Nicht genutzte Kräfte können 1 zu 1 in Ability Points oder Traits umgewandelt werden.
+                Der Rang bestimmt das Punktebudget von <strong class="rule-base-points-num">5</strong> Ability Points, das Attribut-Maximum von <strong class="rule-cap-num">4</strong> sowie Basis-Limits von <strong class="rule-base-powers-num">4</strong> Kräften (+ Thematic-Bonus) und <strong class="rule-base-traits-num">1</strong> Traits (Origin/Beruf gratis). Nicht genutzte Kräfte können 1 zu 1 getauscht werden.
             </span>
         </div>
 
@@ -176,7 +182,7 @@
                 </h2>
                 <div class="section-header-actions">
                     <div id="ability-points-budget" class="ability-points-pill" title="Ability Points Budget">
-                        <span data-i18n="lbl_points_prefix">Punkte:</span> <strong id="val-ability-spent">0</strong> / <strong id="val-ability-max">20</strong>
+                        <span data-i18n="lbl_points_prefix">Punkte:</span> <strong id="val-ability-spent">0</strong> / <strong id="val-ability-max">5</strong>
                         <span id="badge-ability-status" class="points-status-badge">0 übrig</span>
                     </div>
                 </div>
@@ -197,16 +203,16 @@
                     <div class="ability-name">Melee</div>
                     <div class="ability-sub" data-i18n="sub_melee">Nahkampf & Physis</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-melee" class="ability-score-input" value="5" min="-5" max="20">
+                        <input type="number" id="stat-melee" class="ability-score-input" value="1" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-melee" style="color: var(--marvel-blue);">19</strong></span>
-                            <input type="number" id="bonus-def-melee" class="ability-bonus-input" placeholder="+Bon" value="4" title="Bonus auf Melee-Verteidigung (z.B. durch Powers)">
+                            <span>Defense: <strong id="def-val-melee" style="color: var(--marvel-blue);">11</strong> <span id="auto-def-melee" class="auto-bonus-inline" style="display: none;"></span></span>
+                            <input type="number" id="bonus-def-melee" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Melee-Verteidigung (z.B. durch Powers)">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-melee" style="color: var(--marvel-gold);">+6</strong></span>
-                            <input type="number" id="bonus-check-melee" class="ability-bonus-input" placeholder="+Bon" value="1" title="Bonus auf Non-Combat Checks">
+                            <span>Check: <strong id="check-val-melee" style="color: var(--marvel-gold);">+1</strong> <span id="auto-check-melee" class="auto-bonus-inline" style="display: none;"></span></span>
+                            <input type="number" id="bonus-check-melee" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks">
                         </div>
                     </div>
                 </div>
@@ -217,15 +223,15 @@
                     <div class="ability-name">Agility</div>
                     <div class="ability-sub" data-i18n="sub_agility">Fernkampf & Reflexe</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-agility" class="ability-score-input" value="7" min="-5" max="20">
+                        <input type="number" id="stat-agility" class="ability-score-input" value="1" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-agility" style="color: var(--marvel-blue);">19</strong></span>
-                            <input type="number" id="bonus-def-agility" class="ability-bonus-input" placeholder="+Bon" value="2" title="Bonus auf Agility-Verteidigung (z.B. Evasion)">
+                            <span>Defense: <strong id="def-val-agility" style="color: var(--marvel-blue);">11</strong> <span id="auto-def-agility" class="auto-bonus-inline" style="display: none;"></span></span>
+                            <input type="number" id="bonus-def-agility" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Agility-Verteidigung (z.B. Evasion)">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-agility" style="color: var(--marvel-gold);">+7</strong></span>
+                            <span>Check: <strong id="check-val-agility" style="color: var(--marvel-gold);">+1</strong> <span id="auto-check-agility" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-check-agility" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks">
                         </div>
                     </div>
@@ -237,15 +243,15 @@
                     <div class="ability-name">Resilience</div>
                     <div class="ability-sub" data-i18n="sub_resilience">Zähigkeit & Leben</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-resilience" class="ability-score-input" value="3" min="-5" max="20">
+                        <input type="number" id="stat-resilience" class="ability-score-input" value="1" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-resilience" style="color: var(--marvel-blue);">13</strong></span>
+                            <span>Defense: <strong id="def-val-resilience" style="color: var(--marvel-blue);">11</strong> <span id="auto-def-resilience" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-def-resilience" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Resilience-Verteidigung">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-resilience" style="color: var(--marvel-gold);">+3</strong></span>
+                            <span>Check: <strong id="check-val-resilience" style="color: var(--marvel-gold);">+1</strong> <span id="auto-check-resilience" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-check-resilience" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks">
                         </div>
                     </div>
@@ -257,15 +263,15 @@
                     <div class="ability-name">Vigilance</div>
                     <div class="ability-sub" data-i18n="sub_vigilance">Wahrnehmung & Fokus</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-vigilance" class="ability-score-input" value="3" min="-5" max="20">
+                        <input type="number" id="stat-vigilance" class="ability-score-input" value="1" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-vigilance" style="color: var(--marvel-blue);">13</strong></span>
+                            <span>Defense: <strong id="def-val-vigilance" style="color: var(--marvel-blue);">11</strong> <span id="auto-def-vigilance" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-def-vigilance" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Vigilance-Verteidigung">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-vigilance" style="color: var(--marvel-gold);">+3</strong></span>
+                            <span>Check: <strong id="check-val-vigilance" style="color: var(--marvel-gold);">+1</strong> <span id="auto-check-vigilance" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-check-vigilance" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks">
                         </div>
                     </div>
@@ -277,15 +283,15 @@
                     <div class="ability-name">Ego</div>
                     <div class="ability-sub" data-i18n="sub_ego">Charisma & Willenskraft</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-ego" class="ability-score-input" value="0" min="-5" max="20">
+                        <input type="number" id="stat-ego" class="ability-score-input" value="1" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-ego" style="color: var(--marvel-blue);">14</strong></span>
-                            <input type="number" id="bonus-def-ego" class="ability-bonus-input" placeholder="+Bon" value="4" title="Bonus auf Ego-Verteidigung (z.B. Integrity)">
+                            <span>Defense: <strong id="def-val-ego" style="color: var(--marvel-blue);">11</strong> <span id="auto-def-ego" class="auto-bonus-inline" style="display: none;"></span></span>
+                            <input type="number" id="bonus-def-ego" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Ego-Verteidigung (z.B. Integrity)">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-ego" style="color: var(--marvel-gold);">0</strong></span>
+                            <span>Check: <strong id="check-val-ego" style="color: var(--marvel-gold);">+1</strong> <span id="auto-check-ego" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-check-ego" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks">
                         </div>
                     </div>
@@ -297,16 +303,16 @@
                     <div class="ability-name">Logic</div>
                     <div class="ability-sub" data-i18n="sub_logic">Wissen & Taktik</div>
                     <div class="ability-score-box">
-                        <input type="number" id="stat-logic" class="ability-score-input" value="4" min="-5" max="20">
+                        <input type="number" id="stat-logic" class="ability-score-input" value="0" min="-5" max="20">
                     </div>
                     <div class="ability-meta-box">
                         <div class="ability-meta-row">
-                            <span>Defense: <strong id="def-val-logic" style="color: var(--marvel-blue);">14</strong></span>
+                            <span>Defense: <strong id="def-val-logic" style="color: var(--marvel-blue);">10</strong> <span id="auto-def-logic" class="auto-bonus-inline" style="display: none;"></span></span>
                             <input type="number" id="bonus-def-logic" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Logic-Verteidigung">
                         </div>
                         <div class="ability-meta-row">
-                            <span>Check: <strong id="check-val-logic" style="color: var(--marvel-gold);">+5</strong></span>
-                            <input type="number" id="bonus-check-logic" class="ability-bonus-input" placeholder="+Bon" value="1" title="Bonus auf Non-Combat Checks (z.B. Brilliance)">
+                            <span>Check: <strong id="check-val-logic" style="color: var(--marvel-gold);">0</strong> <span id="auto-check-logic" class="auto-bonus-inline" style="display: none;"></span></span>
+                            <input type="number" id="bonus-check-logic" class="ability-bonus-input" placeholder="+Bon" value="0" title="Bonus auf Non-Combat Checks (z.B. Brilliance)">
                         </div>
                     </div>
                 </div>
@@ -338,9 +344,14 @@
                 <div class="damage-card">
                     <div class="damage-card-type">MELEE DAMAGE</div>
                     <div id="disp-damage-melee" class="damage-formula-pill">M-Dice × 1 + 1</div>
+                    <div id="auto-dmg-melee" class="damage-auto-pill" style="display: none;"></div>
                     <div class="damage-bonus-row">
-                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
-                        <input type="number" id="dmg-bonus-melee" class="ability-bonus-input" value="0" title="+1 durch Powers wie Mighty">
+                        <span data-i18n="lbl_manual_bonus">Manuell:</span>
+                        <div class="multiplier-stepper">
+                            <button type="button" id="btn-dmg-dec-melee" class="btn-stepper" data-dmg-key="melee" data-delta="-1" aria-label="Minus">−</button>
+                            <input type="number" id="dmg-bonus-melee" class="ability-bonus-input multiplier-input" value="0" title="Manueller Bonus auf Melee Multiplikator">
+                            <button type="button" id="btn-dmg-inc-melee" class="btn-stepper" data-dmg-key="melee" data-delta="1" aria-label="Plus">+</button>
+                        </div>
                     </div>
                 </div>
 
@@ -348,9 +359,14 @@
                 <div class="damage-card">
                     <div class="damage-card-type">AGILITY DAMAGE</div>
                     <div id="disp-damage-agility" class="damage-formula-pill">M-Dice × 1 + 1</div>
+                    <div id="auto-dmg-agility" class="damage-auto-pill" style="display: none;"></div>
                     <div class="damage-bonus-row">
-                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
-                        <input type="number" id="dmg-bonus-agility" class="ability-bonus-input" value="0" title="Bonus auf Agility Multiplikator">
+                        <span data-i18n="lbl_manual_bonus">Manuell:</span>
+                        <div class="multiplier-stepper">
+                            <button type="button" id="btn-dmg-dec-agility" class="btn-stepper" data-dmg-key="agility" data-delta="-1" aria-label="Minus">−</button>
+                            <input type="number" id="dmg-bonus-agility" class="ability-bonus-input multiplier-input" value="0" title="Manueller Bonus auf Agility Multiplikator">
+                            <button type="button" id="btn-dmg-inc-agility" class="btn-stepper" data-dmg-key="agility" data-delta="1" aria-label="Plus">+</button>
+                        </div>
                     </div>
                 </div>
 
@@ -358,9 +374,14 @@
                 <div class="damage-card">
                     <div class="damage-card-type">EGO DAMAGE</div>
                     <div id="disp-damage-ego" class="damage-formula-pill">M-Dice × 1 + 1</div>
+                    <div id="auto-dmg-ego" class="damage-auto-pill" style="display: none;"></div>
                     <div class="damage-bonus-row">
-                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
-                        <input type="number" id="dmg-bonus-ego" class="ability-bonus-input" value="0" title="Bonus auf Ego Multiplikator">
+                        <span data-i18n="lbl_manual_bonus">Manuell:</span>
+                        <div class="multiplier-stepper">
+                            <button type="button" id="btn-dmg-dec-ego" class="btn-stepper" data-dmg-key="ego" data-delta="-1" aria-label="Minus">−</button>
+                            <input type="number" id="dmg-bonus-ego" class="ability-bonus-input multiplier-input" value="0" title="Manueller Bonus auf Ego Multiplikator">
+                            <button type="button" id="btn-dmg-inc-ego" class="btn-stepper" data-dmg-key="ego" data-delta="1" aria-label="Plus">+</button>
+                        </div>
                     </div>
                 </div>
 
@@ -368,9 +389,14 @@
                 <div class="damage-card">
                     <div class="damage-card-type">LOGIC DAMAGE</div>
                     <div id="disp-damage-logic" class="damage-formula-pill">M-Dice × 1 + 0</div>
+                    <div id="auto-dmg-logic" class="damage-auto-pill" style="display: none;"></div>
                     <div class="damage-bonus-row">
-                        <span data-i18n="lbl_multiplier_bonus">Multiplikator-Bonus:</span>
-                        <input type="number" id="dmg-bonus-logic" class="ability-bonus-input" value="0" title="Bonus auf Logic Multiplikator">
+                        <span data-i18n="lbl_manual_bonus">Manuell:</span>
+                        <div class="multiplier-stepper">
+                            <button type="button" id="btn-dmg-dec-logic" class="btn-stepper" data-dmg-key="logic" data-delta="-1" aria-label="Minus">−</button>
+                            <input type="number" id="dmg-bonus-logic" class="ability-bonus-input multiplier-input" value="0" title="Manueller Bonus auf Logic Multiplikator">
+                            <button type="button" id="btn-dmg-inc-logic" class="btn-stepper" data-dmg-key="logic" data-delta="1" aria-label="Plus">+</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -393,22 +419,37 @@
             <!-- Standard-Geschwindigkeiten -->
             <div class="speed-inputs-grid">
                 <div class="form-group">
-                    <label class="form-label" for="speed-run" data-i18n="speed_run">Run (Laufen)</label>
-                    <input type="number" id="speed-run" class="form-input" min="0" max="100" value="6">
+                    <div class="speed-label-row">
+                        <label class="form-label" for="speed-run" data-i18n="speed_run">Run (Laufen)</label>
+                        <button type="button" id="btn-reset-speed-run" class="btn-speed-auto" data-speed-prop="run" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_speed_auto_reset" style="display: none;">Auto</button>
+                    </div>
+                    <input type="number" id="speed-run" class="form-input" min="0" max="1000" value="5">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="speed-climb" data-i18n="speed_climb">Climb (Klettern)</label>
-                    <input type="number" id="speed-climb" class="form-input" min="0" max="100" value="6">
+                    <div class="speed-label-row">
+                        <label class="form-label" for="speed-climb" data-i18n="speed_climb">Climb (Klettern)</label>
+                        <button type="button" id="btn-reset-speed-climb" class="btn-speed-auto" data-speed-prop="climb" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_speed_auto_reset" style="display: none;">Auto</button>
+                    </div>
+                    <input type="number" id="speed-climb" class="form-input" min="0" max="1000" value="3">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="speed-jump" data-i18n="speed_jump">Jump (Springen)</label>
-                    <input type="number" id="speed-jump" class="form-input" min="0" max="100" value="6">
+                    <div class="speed-label-row">
+                        <label class="form-label" for="speed-jump" data-i18n="speed_jump">Jump (Springen)</label>
+                        <button type="button" id="btn-reset-speed-jump" class="btn-speed-auto" data-speed-prop="jump" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_speed_auto_reset" style="display: none;">Auto</button>
+                    </div>
+                    <input type="number" id="speed-jump" class="form-input" min="0" max="1000" value="3">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="speed-swim" data-i18n="speed_swim">Swim (Schwimmen)</label>
-                    <input type="number" id="speed-swim" class="form-input" min="0" max="100" value="3">
+                    <div class="speed-label-row">
+                        <label class="form-label" for="speed-swim" data-i18n="speed_swim">Swim (Schwimmen)</label>
+                        <button type="button" id="btn-reset-speed-swim" class="btn-speed-auto" data-speed-prop="swim" data-i18n="lbl_speed_auto_reset" data-i18n-title="title_speed_auto_reset" style="display: none;">Auto</button>
+                    </div>
+                    <input type="number" id="speed-swim" class="form-input" min="0" max="1000" value="3">
                 </div>
             </div>
+
+            <!-- Automatische Sonder-Geschwindigkeiten (Flight, Glide, Swingline) -->
+            <div id="auto-speeds-container"></div>
 
             <!-- Dynamische Sonder-Geschwindigkeiten (z.B. Swingline, Glide, Flight) -->
             <div id="extra-speeds-container">
@@ -467,10 +508,19 @@
                     <input type="text" id="char-dist-features" class="form-input" placeholder="Narben, Tätowierungen, Maske..." data-i18n-placeholder="ph_char_dist_features">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="char-origin" data-i18n="lbl_origin">Herkunft</label>
+                    <label class="form-label" for="char-origin" data-i18n="lbl_origin_1">Herkunft 1</label>
                     <div class="input-with-select-wrap">
                         <input type="text" id="char-origin" class="form-input" placeholder="z.B. High-Tech, Mutant, Alien..." data-i18n-placeholder="ph_char_origin">
-                        <select id="origin-preset-select" class="form-select form-select-addon" title="Offizielle Herkunft auswählen">
+                        <select id="origin-preset-select" class="form-select form-select-addon" data-i18n-title="title_origin_preset" title="Offizielle Herkunft auswählen">
+                            <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="char-origin-2" data-i18n="lbl_origin_2">Herkunft 2 (optional)</label>
+                    <div class="input-with-select-wrap">
+                        <input type="text" id="char-origin-2" class="form-input" placeholder="Optional zweite Herkunft..." data-i18n-placeholder="ph_char_origin_2">
+                        <select id="origin-2-preset-select" class="form-select form-select-addon" data-i18n-title="title_origin_2_preset" title="Zweite Herkunft auswählen">
                             <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
                         </select>
                     </div>
@@ -479,7 +529,7 @@
                     <label class="form-label" for="char-occupation" data-i18n="lbl_occupation">Beruf</label>
                     <div class="input-with-select-wrap">
                         <input type="text" id="char-occupation" class="form-input" placeholder="z.B. Adventurer, Scientist, Student..." data-i18n-placeholder="ph_char_occupation">
-                        <select id="occupation-preset-select" class="form-select form-select-addon" title="Offiziellen Beruf auswählen">
+                        <select id="occupation-preset-select" class="form-select form-select-addon" data-i18n-title="title_occupation_preset" title="Offiziellen Beruf auswählen">
                             <option value="" data-i18n="opt_pick_preset">Vorgaben</option>
                         </select>
                     </div>
@@ -509,13 +559,14 @@
                     <span class="badge-num">5</span>
                     <span data-i18n="section_5_title">Kräfte</span>
                     <span id="power-count-badge" class="badge-num">0</span>
+                    <span id="thematic-bonus-pill" class="auto-bonus-pill" style="display: none;"></span>
                 </h2>
                 <div class="section-header-actions">
-                    <label class="setting-checkbox-label" title="Erklärungen und Effekte der Kräfte auf dem Druckbogen anzeigen">
+                    <label class="setting-checkbox-label" data-i18n-title="title_toggle_power_desc" title="Zeigt Kräfte auf dem Druckbogen inkl. Aktion, klar lesbarer Kosten (z. B. 5 Fokus) und Effektbeschreibung">
                         <input type="checkbox" id="toggle-power-desc-editor">
                         <span data-i18n="toggle_power_desc">Erklärungen im Bogen anzeigen</span>
                     </label>
-                    <button id="btn-open-powers-compendium" class="btn btn-secondary btn-sm" title="Aus der offiziellen Liste wählen">
+                    <button id="btn-open-powers-compendium" class="btn btn-secondary btn-sm" data-i18n-title="title_compendium_powers" title="Aus der offiziellen Liste wählen">
                         <span data-i18n="btn_compendium_powers">📖 Aus Bibliothek auswählen</span>
                     </button>
                     <button id="btn-add-power" class="btn btn-primary btn-sm">
@@ -534,6 +585,9 @@
 
             <div id="powers-list" class="powers-list">
                 <!-- Dynamisch durch app.js -->
+            </div>
+            <div id="powers-mini-legend" class="powers-mini-legend" data-i18n="powers_mini_legend">
+                Legende Druckbogen: ◆ Kraft · Aktion (z. B. Standard, Reaktion) · Kosten in Fokus (z. B. 5 Fokus)
             </div>
         </section>
 
@@ -563,7 +617,7 @@
                             <span id="trait-count-badge" class="badge-num">0</span>
                         </h3>
                         <div class="traits-sub-actions">
-                            <button id="btn-open-traits-compendium" class="btn btn-secondary btn-sm" title="Aus offizieller Liste wählen">
+                            <button id="btn-open-traits-compendium" class="btn btn-secondary btn-sm" data-i18n-title="title_compendium_traits" title="Aus offizieller Liste wählen">
                                 <span data-i18n="btn_compendium_traits">📖 Aus Bibliothek</span>
                             </button>
                             <button id="btn-add-trait" class="btn btn-primary btn-sm">
@@ -576,15 +630,21 @@
 
                 <!-- Tags -->
                 <div class="tags-column">
-                    <h3 class="tags-sub-title">Tags</h3>
+                    <div class="tags-header-bar">
+                        <h3 class="tags-sub-title">Tags</h3>
+                        <button id="btn-open-tags-compendium" class="btn btn-secondary btn-sm" type="button" data-i18n-title="title_compendium_tags" title="Aus offizieller Liste wählen">
+                            <span data-i18n="btn_compendium_tags">📖 Aus Bibliothek</span>
+                        </button>
+                    </div>
                     <div class="tags-input-row">
-                        <select id="tag-picker-select" class="form-select">
-                            <option value="" data-i18n="tag_picker_default">★ Tag aus Liste wählen...</option>
-                        </select>
                         <input type="text" id="tag-input" class="form-input" placeholder="Oder eigener Tag..." data-i18n-placeholder="ph_tag_custom">
-                        <button id="btn-add-tag" class="btn btn-secondary btn-sm">
+                        <button id="btn-add-tag" class="btn btn-secondary btn-sm" type="button">
                             <span data-i18n="btn_add_tag">+ Neuer Tag</span>
                         </button>
+                    </div>
+                    <div id="mentor-tag-editor" class="mentor-tag-editor" style="display: none;">
+                        <label class="form-label mentor-tag-label" for="mentor-name-input" data-i18n="lbl_mentor_name">Mentor-Name:</label>
+                        <input type="text" id="mentor-name-input" class="form-input" placeholder="Name des Mentors (optional)..." data-i18n-placeholder="ph_mentor_name">
                     </div>
                     <div id="tags-list" class="tags-container"></div>
                 </div>
@@ -612,6 +672,26 @@
             </div>
         </section>
 
+        <!-- 8. Team-Up Powers & Manöver -->
+        <section class="section-card">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span class="badge-num">8</span>
+                    <span data-i18n="section_8_title">Team-Up Powers & Manöver</span>
+                    <span id="teamup-count-badge" class="badge-num">0</span>
+                </h2>
+                <div class="section-header-actions">
+                    <button id="btn-add-teamup" class="btn btn-primary btn-sm">
+                        <span data-i18n="btn_add_teamup">+ Neues Team-Up Power</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="teamup-powers-list" class="teamup-list">
+                <!-- Dynamisch durch app.js -->
+            </div>
+        </section>
+
         <!-- Rechtlicher Footer & Fan-Content Disclaimer -->
         <footer class="app-footer no-print">
             <div class="footer-content">
@@ -632,7 +712,7 @@
     <div id="preview-toolbar" class="preview-toolbar no-print">
         <!-- Gruppe 1: Allgemeine Anzeige -->
         <div class="preview-toolbar-group">
-            <label class="setting-checkbox-label" title="Erklärungen und Effekte der Kräfte auf dem Druckbogen anzeigen">
+            <label class="setting-checkbox-label" data-i18n-title="title_preview_desc" title="Erklärungen und Effekte der Kräfte auf dem Druckbogen anzeigen">
                 <input type="checkbox" id="toggle-power-desc-preview">
                 <span data-i18n="pt_power_desc">📖 Kraft-Erklärungen</span>
             </label>
@@ -643,13 +723,13 @@
         <!-- Gruppe 2: Charakterbild Aktionen -->
         <div class="preview-toolbar-group">
             <span class="preview-toolbar-label" data-i18n="pt_hero_image">Heldenbild:</span>
-            <button id="btn-upload-portrait" class="btn btn-secondary btn-sm" title="Bilddatei vom Computer hochladen (PNG, JPG, WebP)">
+            <button id="btn-upload-portrait" class="btn btn-secondary btn-sm" data-i18n-title="title_choose_img" title="Bilddatei vom Computer hochladen (PNG, JPG, WebP)">
                 <span data-i18n="pt_choose_image">🖼️ Bild wählen</span>
             </button>
-            <button id="btn-url-portrait" class="btn btn-secondary btn-sm" title="Bild über Internetadresse (URL) einfügen">
+            <button id="btn-url-portrait" class="btn btn-secondary btn-sm" data-i18n-title="title_url_img" title="Bild über Internetadresse (URL) einfügen">
                 <span data-i18n="pt_url">🌐 URL</span>
             </button>
-            <button id="btn-remove-portrait" class="btn btn-danger btn-sm" title="Bild entfernen" style="display: none;">
+            <button id="btn-remove-portrait" class="btn btn-danger btn-sm" data-i18n-title="title_delete_img" title="Bild entfernen" style="display: none;">
                 <span data-i18n="pt_delete_image">✕ Bild löschen</span>
             </button>
             <input type="file" id="portrait-file-input" accept="image/*" style="display: none;">
@@ -659,14 +739,14 @@
 
         <!-- Gruppe 3: Schieberegler & Pixel für Breite und Höhe -->
         <div class="preview-toolbar-group preview-dimensions-group">
-            <div class="preview-dimension-control" title="Breite der linken Spalte / des Bildes in Pixeln (150 - 270 px)">
+            <div class="preview-dimension-control" data-i18n-title="title_col_width" title="Breite der linken Spalte / des Bildes in Pixeln (150 - 270 px)">
                 <span class="dimension-label" data-i18n="pt_width">Breite:</span>
                 <input type="range" id="portrait-width-range" min="150" max="270" value="200" step="1" class="dimension-slider">
                 <input type="number" id="portrait-width-num" min="150" max="270" value="200" step="1" class="dimension-input">
                 <span class="dimension-unit">px</span>
             </div>
 
-            <div class="preview-dimension-control" title="Höhe des Bildkastens in Pixeln (60 - 250 px)">
+            <div class="preview-dimension-control" data-i18n-title="title_img_height" title="Höhe des Bildkastens in Pixeln (60 - 250 px)">
                 <span class="dimension-label" data-i18n="pt_height">Höhe:</span>
                 <input type="range" id="portrait-height-range" min="60" max="250" value="125" step="1" class="dimension-slider">
                 <input type="number" id="portrait-height-num" min="60" max="250" value="125" step="1" class="dimension-input">
@@ -678,11 +758,33 @@
 
         <!-- Gruppe 4: Anpassungs-Buttons & Reset -->
         <div class="preview-toolbar-group">
-            <button id="btn-fit-original-size" class="btn btn-primary btn-sm" title="Passt die Bildgröße der Vorschau an das Originalverhältnis des Bildes an">
+            <button id="btn-fit-original-size" class="btn btn-primary btn-sm" data-i18n-title="title_fit_original" title="Passt die Bildgröße der Vorschau an das Originalverhältnis des Bildes an">
                 <span data-i18n="pt_fit_original">📐 An Originalgröße anpassen</span>
             </button>
-            <button id="btn-reset-portrait-size" class="btn btn-secondary btn-sm" title="Setzt Bildbreite (200px) und Höhe (125px) auf Standardwerte zurück">
+            <button id="btn-reset-portrait-size" class="btn btn-secondary btn-sm" data-i18n-title="title_reset_size" title="Setzt Bildbreite (200px) und Höhe (125px) auf Standardwerte zurück">
                 <span data-i18n="pt_reset">↺ Standard</span>
+            </button>
+        </div>
+
+        <div class="preview-toolbar-divider"></div>
+
+        <!-- Gruppe 5: Schriftgröße & Vollbild des Druckbogens -->
+        <div class="preview-toolbar-group preview-font-size-group" data-i18n-title="title_text_size" title="Textgröße des Charakterbogens anpassen (85% - 130%)">
+            <span class="dimension-label" data-i18n="pt_text_size">Textgröße:</span>
+            <div class="font-scale-stepper">
+                <button id="btn-font-scale-dec" class="btn btn-secondary btn-sm btn-font-step" type="button" aria-label="Decrease sheet text size">A−</button>
+                <input type="range" id="sheet-font-scale-range" min="85" max="130" value="100" step="5" class="dimension-slider font-scale-slider">
+                <button id="btn-font-scale-inc" class="btn btn-secondary btn-sm btn-font-step" type="button" aria-label="Increase sheet text size">A+</button>
+                <button id="btn-reset-font-scale" class="btn btn-secondary btn-sm btn-font-reset" type="button" data-i18n-title="title_text_size_reset" title="Textgröße auf 100% zurücksetzen">100%</button>
+            </div>
+        </div>
+
+        <div class="preview-toolbar-divider"></div>
+
+        <!-- Gruppe 6: Vollbild-Ansicht -->
+        <div class="preview-toolbar-group">
+            <button id="btn-open-fullscreen" class="btn btn-primary btn-sm" type="button" data-i18n-title="title_fullscreen" title="Charakterbogen im Vollbildmodus öffnen">
+                <span data-i18n="pt_fullscreen">⛶ Vollbild</span>
             </button>
         </div>
     </div>
@@ -700,6 +802,40 @@
             <span id="zoom-percent-display" class="zoom-percent-pill">100%</span>
             <button id="btn-zoom-in" class="btn btn-secondary btn-sm" type="button" aria-label="Zoom in">➕</button>
         </div>
+        <button id="btn-mobile-fullscreen" class="btn btn-primary btn-sm" type="button" data-i18n-title="title_fullscreen" title="Charakterbogen im Vollbildmodus öffnen">
+            <span data-i18n="pt_fullscreen">⛶ Vollbild</span>
+        </button>
+    </div>
+
+    <!-- Vollbild-Steuerleiste (nur im Vollbildmodus sichtbar, per Druck ausgeblendet) -->
+    <div id="fullscreen-controls-bar" class="fullscreen-controls-bar no-print" style="display: none;">
+        <div class="fs-controls-scroll">
+            <button id="btn-exit-fullscreen" class="btn btn-danger btn-sm" type="button" data-i18n="fs_close">✕ Schließen</button>
+            <button id="btn-fs-layout-toggle" class="btn btn-secondary btn-sm" type="button" data-i18n-title="fs_title_layout" title="Zwischen responsiver Leseansicht und DIN-A4-Layout wechseln">📄 DIN-A4-Layout</button>
+
+            <div id="fs-zoom-controls" class="fs-control-group">
+                <button id="btn-fs-zoom-fit" class="btn btn-primary btn-sm" type="button" data-i18n="fs_zoom_fit">Anpassen</button>
+                <button id="btn-fs-zoom-out" class="btn btn-secondary btn-sm" type="button" aria-label="Fullscreen zoom out">➖</button>
+                <span id="fs-zoom-percent" class="zoom-percent-pill">100%</span>
+                <button id="btn-fs-zoom-in" class="btn btn-secondary btn-sm" type="button" aria-label="Fullscreen zoom in">➕</button>
+            </div>
+
+            <div class="fs-control-group">
+                <button id="btn-fs-font-dec" class="btn btn-secondary btn-sm btn-font-step" type="button" aria-label="Decrease fullscreen text size">A−</button>
+                <button id="btn-fs-font-reset" class="btn btn-secondary btn-sm btn-font-reset" type="button" data-i18n-title="title_text_size_reset" title="Textgröße auf 100% zurücksetzen">100%</button>
+                <button id="btn-fs-font-inc" class="btn btn-secondary btn-sm btn-font-step" type="button" aria-label="Increase fullscreen text size">A+</button>
+            </div>
+
+            <button id="btn-fs-native-toggle" class="btn btn-secondary btn-sm" type="button" data-i18n="fs_native_enter">⛶ Browser-Vollbild</button>
+            <button id="btn-fs-print" class="btn btn-secondary btn-sm" type="button" data-i18n="fs_print">🖨️ Drucken / PDF</button>
+            <button id="btn-fs-hide-bar" class="btn btn-secondary btn-sm" type="button" data-i18n="fs_hide_bar">▲ Leiste</button>
+        </div>
+    </div>
+
+    <!-- Floating Wiederherstellungs-Buttons bei ausgeblendeter Vollbild-Leiste -->
+    <div id="fullscreen-floating-restore" class="fullscreen-floating-restore no-print" style="display: none;">
+        <button id="btn-fs-show-bar" class="btn btn-secondary btn-sm" type="button" data-i18n="fs_show_bar">▼ Steuerung</button>
+        <button id="btn-fs-exit-floating" class="btn btn-danger btn-sm" type="button" data-i18n="fs_close">✕ Schließen</button>
     </div>
 
     <!-- Sheet Preview Container (Skaliert das ganze Blatt automatisch auf Handybreite & erlaubt Zoom) -->
@@ -730,7 +866,7 @@
                         <div class="settings-row-title" data-i18n="setting_rules_title">Regeln befolgen</div>
                         <div class="settings-row-desc" data-i18n="setting_rules_desc">Punktebudget, Attribut-Caps und Limits je nach Rang erzwingen</div>
                     </div>
-                    <label class="switch-toggle" title="Regeln befolgen">
+                    <label class="switch-toggle" data-i18n-title="title_rule_toggle" title="Regeln befolgen">
                         <input type="checkbox" id="toggle-rule-compliance-settings" checked>
                         <span class="slider round"></span>
                     </label>

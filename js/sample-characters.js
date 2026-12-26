@@ -10,8 +10,11 @@ const SAMPLE_CHARACTERS = {
         realName: "",
         player: "",
         rank: 1,
-        karma: 1,
+        karma: 0,
+        karmaManualOverride: false,
         origin: "Special Training",
+        origin2: "",
+        origins: ["Special Training"],
         occupation: "Adventurer",
         identity: "Geheim",
         base: "",
@@ -35,9 +38,10 @@ const SAMPLE_CHARACTERS = {
 
         speed: {
             run: 5,
-            climb: 5,
-            jump: 5,
-            swim: 2,
+            climb: 3,
+            jump: 3,
+            swim: 3,
+            manualOverrides: {},
             extra: []
         },
 
@@ -59,8 +63,14 @@ const SAMPLE_CHARACTERS = {
         damageBonuses: { melee: 0, agility: 0, ego: 0, logic: 0 },
 
         powers: [],
-        traits: [],
-        tags: [],
+        teamUpPowers: [],
+        traits: [
+            { id: "tr-auto-init-1", name: "Determination", description: "Erleidet kein Trouble bei Demoralisierung (wenn Fokus auf 0 fällt).", autoSource: "origin" },
+            { id: "tr-auto-init-2", name: "Connections: Super Heroes", description: "Direkter Draht zu bedeutenden Superhelden-Teams und Organisationen.", autoSource: "occupation" },
+            { id: "tr-auto-init-3", name: "Fearless", description: "Vollständig immun gegen Furchteffekte, Einschüchterung und Panik.", autoSource: "occupation" }
+        ],
+        tags: ["Black Market Access"],
+        autoTagSources: { "black market access": "occupation" },
         history: "",
         personality: ""
     }

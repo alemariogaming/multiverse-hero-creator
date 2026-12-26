@@ -26,10 +26,75 @@ document.addEventListener('DOMContentLoaded', () => {
     let compendiumMode = 'powers';
     let currentSheetScale = 1;
     let customSheetScale = null;
+    let sheetFontScale = 1;
+    try {
+        const savedFontScale = parseFloat(localStorage.getItem('mmrpg_sheet_font_scale'));
+        if (!isNaN(savedFontScale)) {
+            sheetFontScale = Math.min(1.3, Math.max(0.85, Math.round(savedFontScale * 20) / 20));
+        }
+    } catch (e) {}
+    let isSheetFullscreen = false;
+    let fullscreenLayout = 'a4';
+    let fullscreenCustomZoom = null;
+    let fullscreenBarHidden = false;
+    let fullscreenSavedScrollY = 0;
+    let fullscreenOpenedFromEditor = false;
+    let wasNativeFullscreen = false;
+    let isClosingFullscreen = false;
     let hasWarnedStorageQuota = false;
 
     function i18nText(key, params, fallback) {
         return (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t(key, params) : (fallback || key);
+    }
+
+    function getSortLocale() {
+        const lang = (typeof MMRPG_I18N !== 'undefined' && MMRPG_I18N.currentLang) ? MMRPG_I18N.currentLang : 'de';
+        return lang || 'de';
+    }
+
+    function getCleanPowerSetName(setStr) {
+        if (!setStr) return 'Basic';
+        if (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getCleanSetName) {
+            return MMRPG_COMPENDIUM.getCleanSetName(setStr);
+        }
+        return String(setStr).split('(')[0].trim() || 'Basic';
+    }
+
+    function comparePowerSets(aSet, bSet, locale) {
+        const aNorm = (aSet || 'Basic').trim();
+        const bNorm = (bSet || 'Basic').trim();
+        const aIsBasic = !aNorm || aNorm.toLowerCase() === 'basic';
+        const bIsBasic = !bNorm || bNorm.toLowerCase() === 'basic';
+        if (aIsBasic && !bIsBasic) return -1;
+        if (!aIsBasic && bIsBasic) return 1;
+        return aNorm.localeCompare(bNorm, locale, { sensitivity: 'base' });
+    }
+
+    function sortCharacterEntries(options = {}) {
+        if (!character) return;
+        const loc = getSortLocale();
+        const activeEl = document.activeElement;
+        const activeInPowers = Boolean(activeEl && activeEl.closest && activeEl.closest('#powers-list'));
+        const activeInTraits = Boolean(activeEl && activeEl.closest && activeEl.closest('#traits-list'));
+        const activeInMentor = Boolean(activeEl && elements && activeEl === elements.mentorNameInput);
+
+        if (Array.isArray(character.powers) && !(options.skipIfFocused && activeInPowers)) {
+            character.powers.sort((a, b) => {
+                const setCmp = comparePowerSets(getCleanPowerSetName(a && a.set), getCleanPowerSetName(b && b.set), loc);
+                if (setCmp !== 0) return setCmp;
+                return String((a && a.name) || '').trim().localeCompare(String((b && b.name) || '').trim(), loc, { sensitivity: 'base' });
+            });
+        }
+        if (Array.isArray(character.traits) && !(options.skipIfFocused && activeInTraits)) {
+            character.traits.sort((a, b) =>
+                String((a && a.name) || '').trim().localeCompare(String((b && b.name) || '').trim(), loc, { sensitivity: 'base' })
+            );
+        }
+        if (Array.isArray(character.tags) && !(options.skipIfFocused && activeInMentor)) {
+            character.tags.sort((a, b) =>
+                String(a || '').trim().localeCompare(String(b || '').trim(), loc, { sensitivity: 'base' })
+            );
+        }
     }
 
     function getRoster() {
@@ -61,12 +126,17 @@ document.addEventListener('DOMContentLoaded', () => {
         // Kern-Metriken
         rank: document.getElementById('char-rank'),
         karma: document.getElementById('char-karma'),
+        btnResetKarma: document.getElementById('btn-reset-karma'),
         valHealthMax: document.getElementById('val-health-max'),
         drHealth: document.getElementById('char-dr-health'),
+        autoDrHealthBadge: document.getElementById('auto-dr-health-badge'),
         valFocusMax: document.getElementById('val-focus-max'),
         drFocus: document.getElementById('char-dr-focus'),
+        autoDrFocusBadge: document.getElementById('auto-dr-focus-badge'),
         valInitiative: document.getElementById('val-initiative-display'),
         initiativeEdge: document.getElementById('char-initiative-edge'),
+        autoInitEdgeBadge: document.getElementById('auto-init-edge-badge'),
+        thematicBonusPill: document.getElementById('thematic-bonus-pill'),
         rankLimitsDisplay: document.getElementById('rank-limits-display'),
 
         // Identität & Physische Details
@@ -82,6 +152,8 @@ document.addEventListener('DOMContentLoaded', () => {
         distFeatures: document.getElementById('char-dist-features'),
         origin: document.getElementById('char-origin'),
         originPresetSelect: document.getElementById('origin-preset-select'),
+        origin2: document.getElementById('char-origin-2'),
+        origin2PresetSelect: document.getElementById('origin-2-preset-select'),
         occupation: document.getElementById('char-occupation'),
         occupationPresetSelect: document.getElementById('occupation-preset-select'),
         identity: document.getElementById('char-identity'),
@@ -93,6 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
         speedClimb: document.getElementById('speed-climb'),
         speedJump: document.getElementById('speed-jump'),
         speedSwim: document.getElementById('speed-swim'),
+        btnResetSpeedRun: document.getElementById('btn-reset-speed-run'),
+        btnResetSpeedClimb: document.getElementById('btn-reset-speed-climb'),
+        btnResetSpeedJump: document.getElementById('btn-reset-speed-jump'),
+        btnResetSpeedSwim: document.getElementById('btn-reset-speed-swim'),
+        autoSpeedsContainer: document.getElementById('auto-speeds-container'),
         extraSpeedsContainer: document.getElementById('extra-speeds-container'),
         btnAddExtraSpeed: document.getElementById('btn-add-extra-speed'),
 
@@ -101,65 +178,82 @@ document.addEventListener('DOMContentLoaded', () => {
             melee: {
                 score: document.getElementById('stat-melee'),
                 defVal: document.getElementById('def-val-melee'),
+                autoDef: document.getElementById('auto-def-melee'),
                 defBonus: document.getElementById('bonus-def-melee'),
                 checkVal: document.getElementById('check-val-melee'),
+                autoCheck: document.getElementById('auto-check-melee'),
                 checkBonus: document.getElementById('bonus-check-melee')
             },
             agility: {
                 score: document.getElementById('stat-agility'),
                 defVal: document.getElementById('def-val-agility'),
+                autoDef: document.getElementById('auto-def-agility'),
                 defBonus: document.getElementById('bonus-def-agility'),
                 checkVal: document.getElementById('check-val-agility'),
+                autoCheck: document.getElementById('auto-check-agility'),
                 checkBonus: document.getElementById('bonus-check-agility')
             },
             resilience: {
                 score: document.getElementById('stat-resilience'),
                 defVal: document.getElementById('def-val-resilience'),
+                autoDef: document.getElementById('auto-def-resilience'),
                 defBonus: document.getElementById('bonus-def-resilience'),
                 checkVal: document.getElementById('check-val-resilience'),
+                autoCheck: document.getElementById('auto-check-resilience'),
                 checkBonus: document.getElementById('bonus-check-resilience')
             },
             vigilance: {
                 score: document.getElementById('stat-vigilance'),
                 defVal: document.getElementById('def-val-vigilance'),
+                autoDef: document.getElementById('auto-def-vigilance'),
                 defBonus: document.getElementById('bonus-def-vigilance'),
                 checkVal: document.getElementById('check-val-vigilance'),
+                autoCheck: document.getElementById('auto-check-vigilance'),
                 checkBonus: document.getElementById('bonus-check-vigilance')
             },
             ego: {
                 score: document.getElementById('stat-ego'),
                 defVal: document.getElementById('def-val-ego'),
+                autoDef: document.getElementById('auto-def-ego'),
                 defBonus: document.getElementById('bonus-def-ego'),
                 checkVal: document.getElementById('check-val-ego'),
+                autoCheck: document.getElementById('auto-check-ego'),
                 checkBonus: document.getElementById('bonus-check-ego')
             },
             logic: {
                 score: document.getElementById('stat-logic'),
                 defVal: document.getElementById('def-val-logic'),
+                autoDef: document.getElementById('auto-def-logic'),
                 defBonus: document.getElementById('bonus-def-logic'),
                 checkVal: document.getElementById('check-val-logic'),
+                autoCheck: document.getElementById('auto-check-logic'),
                 checkBonus: document.getElementById('bonus-check-logic')
             }
         },
 
         // Damage Multiplier & Boni
         damage: {
-            melee: { disp: document.getElementById('disp-damage-melee'), bonus: document.getElementById('dmg-bonus-melee') },
-            agility: { disp: document.getElementById('disp-damage-agility'), bonus: document.getElementById('dmg-bonus-agility') },
-            ego: { disp: document.getElementById('disp-damage-ego'), bonus: document.getElementById('dmg-bonus-ego') },
-            logic: { disp: document.getElementById('disp-damage-logic'), bonus: document.getElementById('dmg-bonus-logic') }
+            melee: { disp: document.getElementById('disp-damage-melee'), auto: document.getElementById('auto-dmg-melee'), bonus: document.getElementById('dmg-bonus-melee'), btnDec: document.getElementById('btn-dmg-dec-melee'), btnInc: document.getElementById('btn-dmg-inc-melee') },
+            agility: { disp: document.getElementById('disp-damage-agility'), auto: document.getElementById('auto-dmg-agility'), bonus: document.getElementById('dmg-bonus-agility'), btnDec: document.getElementById('btn-dmg-dec-agility'), btnInc: document.getElementById('btn-dmg-inc-agility') },
+            ego: { disp: document.getElementById('disp-damage-ego'), auto: document.getElementById('auto-dmg-ego'), bonus: document.getElementById('dmg-bonus-ego'), btnDec: document.getElementById('btn-dmg-dec-ego'), btnInc: document.getElementById('btn-dmg-inc-ego') },
+            logic: { disp: document.getElementById('disp-damage-logic'), auto: document.getElementById('auto-dmg-logic'), bonus: document.getElementById('dmg-bonus-logic'), btnDec: document.getElementById('btn-dmg-dec-logic'), btnInc: document.getElementById('btn-dmg-inc-logic') }
         },
 
         // Powers, Traits & Tags
         powersList: document.getElementById('powers-list'),
         powerCountBadge: document.getElementById('power-count-badge'),
         btnAddPower: document.getElementById('btn-add-power'),
+        teamUpPowersList: document.getElementById('teamup-powers-list'),
+        teamUpCountBadge: document.getElementById('teamup-count-badge'),
+        btnAddTeamUp: document.getElementById('btn-add-teamup'),
         traitsList: document.getElementById('traits-list'),
         traitCountBadge: document.getElementById('trait-count-badge'),
         btnAddTrait: document.getElementById('btn-add-trait'),
         tagsList: document.getElementById('tags-list'),
         tagInput: document.getElementById('tag-input'),
         btnAddTag: document.getElementById('btn-add-tag'),
+        mentorTagEditor: document.getElementById('mentor-tag-editor'),
+        mentorNameInput: document.getElementById('mentor-name-input'),
 
         // Texte (History & Personality)
         history: document.getElementById('char-history'),
@@ -215,6 +309,29 @@ document.addEventListener('DOMContentLoaded', () => {
         portraitHeightNum: document.getElementById('portrait-height-num'),
         btnFitOriginalSize: document.getElementById('btn-fit-original-size'),
         btnResetPortraitSize: document.getElementById('btn-reset-portrait-size'),
+        sheetFontScaleRange: document.getElementById('sheet-font-scale-range'),
+        btnFontScaleDec: document.getElementById('btn-font-scale-dec'),
+        btnFontScaleInc: document.getElementById('btn-font-scale-inc'),
+        btnResetFontScale: document.getElementById('btn-reset-font-scale'),
+        btnOpenFullscreen: document.getElementById('btn-open-fullscreen'),
+        btnMobileFullscreen: document.getElementById('btn-mobile-fullscreen'),
+        fullscreenControlsBar: document.getElementById('fullscreen-controls-bar'),
+        fullscreenFloatingRestore: document.getElementById('fullscreen-floating-restore'),
+        btnExitFullscreen: document.getElementById('btn-exit-fullscreen'),
+        btnFsExitFloating: document.getElementById('btn-fs-exit-floating'),
+        btnFsLayoutToggle: document.getElementById('btn-fs-layout-toggle'),
+        fsZoomControls: document.getElementById('fs-zoom-controls'),
+        btnFsZoomFit: document.getElementById('btn-fs-zoom-fit'),
+        btnFsZoomOut: document.getElementById('btn-fs-zoom-out'),
+        btnFsZoomIn: document.getElementById('btn-fs-zoom-in'),
+        fsZoomPercent: document.getElementById('fs-zoom-percent'),
+        btnFsFontDec: document.getElementById('btn-fs-font-dec'),
+        btnFsFontReset: document.getElementById('btn-fs-font-reset'),
+        btnFsFontInc: document.getElementById('btn-fs-font-inc'),
+        btnFsNativeToggle: document.getElementById('btn-fs-native-toggle'),
+        btnFsPrint: document.getElementById('btn-fs-print'),
+        btnFsHideBar: document.getElementById('btn-fs-hide-bar'),
+        btnFsShowBar: document.getElementById('btn-fs-show-bar'),
 
         // Offizielle Regeln & Punktebudget
         valAbilitySpent: document.getElementById('val-ability-spent'),
@@ -225,7 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Compendium / Bibliothek
         btnOpenPowersCompendium: document.getElementById('btn-open-powers-compendium'),
         btnOpenTraitsCompendium: document.getElementById('btn-open-traits-compendium'),
-        tagPickerSelect: document.getElementById('tag-picker-select'),
+        btnOpenTagsCompendium: document.getElementById('btn-open-tags-compendium'),
         compendiumModal: document.getElementById('compendium-modal'),
         compendiumTitle: document.getElementById('compendium-modal-title'),
         compendiumSlotsPill: document.getElementById('compendium-slots-pill'),
@@ -252,20 +369,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const identities = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.getDropdownList('identities') : {};
 
         const currentOrigin = character.origin || '';
+        const currentOrigin2 = character.origin2 || '';
         const currentOccupation = character.occupation || '';
         const currentSize = character.size || 'Average';
         const currentIdentity = character.identity || 'Geheim';
 
         const optPresetLabel = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('opt_pick_preset') : '★ Vorgabe...';
 
+        const originOptionsHtml = `<option value="">${escapeHtml(optPresetLabel)}</option>` + 
+            Object.entries(origins).map(([val, label]) => 
+                `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`
+            ).join('');
+
         if (elements.originPresetSelect) {
-            elements.originPresetSelect.innerHTML = `<option value="">${escapeHtml(optPresetLabel)}</option>` + 
-                Object.entries(origins).map(([val, label]) => 
-                    `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`
-                ).join('');
+            elements.originPresetSelect.innerHTML = originOptionsHtml;
         }
         if (elements.origin) {
             elements.origin.value = currentOrigin;
+        }
+        if (elements.origin2PresetSelect) {
+            elements.origin2PresetSelect.innerHTML = originOptionsHtml;
+        }
+        if (elements.origin2) {
+            elements.origin2.value = currentOrigin2;
         }
 
         if (elements.occupationPresetSelect) {
@@ -293,11 +419,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Werte mit Toleranz gegen alte Werte (mit Klammern) abgleichen
         const matchOption = (selectEl, targetVal) => {
             if (!selectEl || !targetVal || !selectEl.options) return;
-            const cleanTarget = targetVal.split('(')[0].trim().toLowerCase();
+            const rawLower = String(targetVal).trim().toLowerCase();
+            const cleanTarget = (rawLower === 'sonstiges' ? 'other' : targetVal.split('(')[0].trim().toLowerCase());
             for (let i = 0; i < selectEl.options.length; i++) {
                 const optVal = selectEl.options[i].value.toLowerCase();
                 const optText = selectEl.options[i].text.toLowerCase();
-                if (optVal === cleanTarget || optText === cleanTarget || cleanTarget.includes(optVal) || optVal.includes(cleanTarget)) {
+                if (optVal === cleanTarget || optText === cleanTarget || (optVal && cleanTarget.includes(optVal)) || optVal.includes(cleanTarget)) {
                     selectEl.selectedIndex = i;
                     return;
                 }
@@ -306,12 +433,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         matchOption(elements.size, currentSize);
         matchOption(elements.identity, currentIdentity);
-        
-        if (elements.tagPickerSelect && typeof MMRPG_COMPENDIUM !== 'undefined') {
-            const defaultTagPrompt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('tag_picker_default') : '★ Tag aus Liste wählen...';
-            elements.tagPickerSelect.innerHTML = `<option value="">${escapeHtml(defaultTagPrompt)}</option>` + 
-                MMRPG_COMPENDIUM.TAGS.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-        }
     }
 
     // -------------------------------------------------------------------------
@@ -320,33 +441,80 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderAll(renderLists = true) {
         try {
             ensureCharacterStructure(character);
+            if (renderLists) {
+                sortCharacterEntries({ skipIfFocused: true });
+            }
             const derived = MMRPG_RULES.calculateDerivedStats(character);
 
             // Basis-Metriken (0 explizit erlauben)
             elements.rank.value = character.rank || 1;
-            const karmaVal = (character.karma !== undefined && character.karma !== null && character.karma !== '') ? character.karma : (character.rank || 1);
+            const karmaVal = derived.karma;
+            if (!derived.isKarmaOverridden) {
+                character.karma = karmaVal;
+            }
             if (!(document.activeElement === elements.karma && (elements.karma.value === '' || elements.karma.value === '-'))) {
                 elements.karma.value = karmaVal;
             }
+            if (elements.btnResetKarma) {
+                elements.btnResetKarma.style.display = derived.isKarmaOverridden ? 'inline-flex' : 'none';
+            }
             elements.valHealthMax.textContent = derived.maxHealth;
-            elements.drHealth.value = character.damageReductionHealth !== undefined ? character.damageReductionHealth : '—';
+            if (document.activeElement !== elements.drHealth) {
+                elements.drHealth.value = character.damageReductionHealth !== undefined ? character.damageReductionHealth : '—';
+            }
+            if (elements.autoDrHealthBadge) {
+                const autoHealthDr = derived.damageReduction ? derived.damageReduction.autoHealth : 0;
+                if (autoHealthDr > 0) {
+                    elements.autoDrHealthBadge.textContent = `${i18nText('lbl_auto_short', null, 'Auto')}: ${autoHealthDr}`;
+                    elements.autoDrHealthBadge.style.display = 'inline-flex';
+                } else {
+                    elements.autoDrHealthBadge.textContent = '';
+                    elements.autoDrHealthBadge.style.display = 'none';
+                }
+            }
             elements.valFocusMax.textContent = derived.maxFocus;
-            elements.drFocus.value = character.damageReductionFocus !== undefined ? character.damageReductionFocus : '—';
+            if (document.activeElement !== elements.drFocus) {
+                elements.drFocus.value = character.damageReductionFocus !== undefined ? character.damageReductionFocus : '—';
+            }
+            if (elements.autoDrFocusBadge) {
+                const autoFocusDr = derived.damageReduction ? derived.damageReduction.autoFocus : 0;
+                if (autoFocusDr > 0) {
+                    elements.autoDrFocusBadge.textContent = `${i18nText('lbl_auto_short', null, 'Auto')}: ${autoFocusDr}`;
+                    elements.autoDrFocusBadge.style.display = 'inline-flex';
+                } else {
+                    elements.autoDrFocusBadge.textContent = '';
+                    elements.autoDrFocusBadge.style.display = 'none';
+                }
+            }
             elements.valInitiative.textContent = derived.initiative.text;
             elements.initiativeEdge.checked = Boolean(character.initiativeEdge);
+            if (elements.autoInitEdgeBadge) {
+                elements.autoInitEdgeBadge.style.display = (derived.initiative && derived.initiative.autoEdge) ? 'inline-flex' : 'none';
+            }
 
             const limits = MMRPG_RULES.calculateRuleLimits(character);
 
+            if (elements.thematicBonusPill) {
+                if (ruleCompliance && limits.thematicBonus > 0) {
+                    elements.thematicBonusPill.textContent = i18nText('thematic_bonus_tag', { bonus: limits.thematicBonus }, `Thematic +${limits.thematicBonus}`);
+                    elements.thematicBonusPill.style.display = 'inline-flex';
+                } else {
+                    elements.thematicBonusPill.textContent = '';
+                    elements.thematicBonusPill.style.display = 'none';
+                }
+            }
+
+            const traitsAllowedLabel = limits.freeTraits > 0 ? `${limits.allowedTraits} (+${limits.freeTraits})` : limits.allowedTraits;
             if (elements.rankLimitsDisplay) {
                 elements.rankLimitsDisplay.innerHTML = (typeof MMRPG_I18N !== 'undefined')
                     ? MMRPG_I18N.t('rank_limits_display', {
                         maxAbility: limits.maxAbility,
                         actualPowers: limits.actualPowers,
                         allowedPowers: limits.allowedPowers,
-                        actualTraits: limits.actualTraits,
-                        allowedTraits: limits.allowedTraits
+                        actualTraits: limits.actualBudgetTraits,
+                        allowedTraits: traitsAllowedLabel
                     })
-                    : `Max. Attribut: <strong>${limits.maxAbility}</strong> | Powers: <strong>${limits.actualPowers}/${limits.allowedPowers}</strong> | Traits: <strong>${limits.actualTraits}/${limits.allowedTraits}</strong>`;
+                    : `Max. Attribut: <strong>${limits.maxAbility}</strong> | Powers: <strong>${limits.actualPowers}/${limits.allowedPowers}</strong> | Traits: <strong>${limits.actualBudgetTraits}/${traitsAllowedLabel}</strong>`;
             }
 
             // Regelkonformitäts-Zustand & Notizen synchronisieren
@@ -471,17 +639,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.size.value = character.size || MMRPG_RULES.SIZES[0];
                 elements.distFeatures.value = character.distinguishingFeatures || '';
                 elements.origin.value = character.origin || '';
+                if (elements.origin2) elements.origin2.value = character.origin2 || '';
                 elements.occupation.value = character.occupation || '';
                 elements.identity.value = character.identity || 'Geheim';
                 elements.base.value = character.base || '';
                 elements.teams.value = character.teams || '';
-
-                // Fortbewegung
-                elements.speedRun.value = derived.speeds.run;
-                elements.speedClimb.value = derived.speeds.climb;
-                elements.speedJump.value = derived.speeds.jump;
-                elements.speedSwim.value = derived.speeds.swim;
-                renderExtraSpeeds();
             }
 
             // Helper um laufende Eingaben ("", "-") nicht während des Tippens zu überschreiben
@@ -493,6 +655,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 el.value = val;
             };
+
+            // Fortbewegung (Base + Power Speeds + optionale manuelle Overrides)
+            syncNumericField(elements.speedRun, derived.speeds.run);
+            syncNumericField(elements.speedClimb, derived.speeds.climb);
+            syncNumericField(elements.speedJump, derived.speeds.jump);
+            syncNumericField(elements.speedSwim, derived.speeds.swim);
+
+            const overridden = derived.speeds.isOverridden || {};
+            if (elements.btnResetSpeedRun) elements.btnResetSpeedRun.style.display = overridden.run ? 'inline-flex' : 'none';
+            if (elements.btnResetSpeedClimb) elements.btnResetSpeedClimb.style.display = overridden.climb ? 'inline-flex' : 'none';
+            if (elements.btnResetSpeedJump) elements.btnResetSpeedJump.style.display = overridden.jump ? 'inline-flex' : 'none';
+            if (elements.btnResetSpeedSwim) elements.btnResetSpeedSwim.style.display = overridden.swim ? 'inline-flex' : 'none';
+            if (elements.speedRun) elements.speedRun.classList.toggle('is-overridden', Boolean(overridden.run));
+            if (elements.speedClimb) elements.speedClimb.classList.toggle('is-overridden', Boolean(overridden.climb));
+            if (elements.speedJump) elements.speedJump.classList.toggle('is-overridden', Boolean(overridden.jump));
+            if (elements.speedSwim) elements.speedSwim.classList.toggle('is-overridden', Boolean(overridden.swim));
+
+            renderAutoSpeeds(derived);
+            if (renderLists) {
+                renderExtraSpeeds();
+            }
 
             // M.A.R.V.E.L. Attribute
             ['melee', 'agility', 'resilience', 'vigilance', 'ego', 'logic'].forEach(key => {
@@ -507,24 +690,51 @@ document.addEventListener('DOMContentLoaded', () => {
                         el.score.setAttribute('max', '50');
                     }
                     el.defVal.textContent = derived.defenses[key];
+                    if (el.autoDef) {
+                        const autoDef = (derived.autoDefenseBonuses && derived.autoDefenseBonuses[key]) || 0;
+                        if (autoDef !== 0) {
+                            el.autoDef.textContent = `${i18nText('lbl_auto_short', null, 'Auto')}: ${autoDef > 0 ? '+' + autoDef : autoDef}`;
+                            el.autoDef.style.display = 'inline-block';
+                        } else {
+                            el.autoDef.textContent = '';
+                            el.autoDef.style.display = 'none';
+                        }
+                    }
                     syncNumericField(el.defBonus, character.defenseBonuses[key] || 0);
                     el.checkVal.textContent = (derived.nonCombatChecks[key] >= 0 ? `+${derived.nonCombatChecks[key]}` : `${derived.nonCombatChecks[key]}`);
+                    if (el.autoCheck) {
+                        const autoCheck = (derived.autoNonCombatBonuses && derived.autoNonCombatBonuses[key]) || 0;
+                        if (autoCheck !== 0) {
+                            el.autoCheck.textContent = `${i18nText('lbl_auto_short', null, 'Auto')}: ${autoCheck > 0 ? '+' + autoCheck : autoCheck}`;
+                            el.autoCheck.style.display = 'inline-block';
+                        } else {
+                            el.autoCheck.textContent = '';
+                            el.autoCheck.style.display = 'none';
+                        }
+                    }
                     syncNumericField(el.checkBonus, character.nonCombatBonuses[key] || 0);
                 }
             });
 
             // Damage Multipliers
-            elements.damage.melee.disp.textContent = `M-Dice × ${derived.damageMultipliers.melee} + ${derived.scores.melee}`;
-            syncNumericField(elements.damage.melee.bonus, character.damageBonuses.melee || 0);
-
-            elements.damage.agility.disp.textContent = `M-Dice × ${derived.damageMultipliers.agility} + ${derived.scores.agility}`;
-            syncNumericField(elements.damage.agility.bonus, character.damageBonuses.agility || 0);
-
-            elements.damage.ego.disp.textContent = `M-Dice × ${derived.damageMultipliers.ego} + ${derived.scores.ego}`;
-            syncNumericField(elements.damage.ego.bonus, character.damageBonuses.ego || 0);
-
-            elements.damage.logic.disp.textContent = `M-Dice × ${derived.damageMultipliers.logic} + ${derived.scores.logic}`;
-            syncNumericField(elements.damage.logic.bonus, character.damageBonuses.logic || 0);
+            ['melee', 'agility', 'ego', 'logic'].forEach(key => {
+                const dmgEl = elements.damage && elements.damage[key];
+                if (!dmgEl) return;
+                if (dmgEl.disp) dmgEl.disp.textContent = `M-Dice × ${derived.damageMultipliers[key]} + ${derived.scores[key]}`;
+                syncNumericField(dmgEl.bonus, character.damageBonuses[key] || 0);
+                if (dmgEl.auto) {
+                    const autoDmg = (derived.autoDamageBonuses && derived.autoDamageBonuses[key]) || 0;
+                    if (autoDmg !== 0) {
+                        const formatted = autoDmg > 0 ? `+${autoDmg}` : `${autoDmg}`;
+                        const prefix = i18nText('lbl_auto_power_bonus', null, 'Power-Auto:');
+                        dmgEl.auto.textContent = `⚡ ${prefix} ${formatted}`;
+                        dmgEl.auto.style.display = 'inline-flex';
+                    } else {
+                        dmgEl.auto.textContent = '';
+                        dmgEl.auto.style.display = 'none';
+                    }
+                }
+            });
 
             if (renderLists) {
                 // Texte
@@ -533,6 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Listen
                 renderPowers();
+                renderTeamUpPowers();
                 renderTraits();
                 renderTags();
             }
@@ -550,6 +761,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     // 4. Fortbewegung (Speeds) & Zusätzliche Modi (z.B. Swingline, Glide)
     // -------------------------------------------------------------------------
+    function renderAutoSpeeds(derived) {
+        if (!elements.autoSpeedsContainer) return;
+        const autoList = (derived && derived.speeds && Array.isArray(derived.speeds.autoExtra)) ? derived.speeds.autoExtra : [];
+        if (autoList.length === 0) {
+            elements.autoSpeedsContainer.innerHTML = '';
+            elements.autoSpeedsContainer.style.display = 'none';
+            return;
+        }
+        const badgeLabel = i18nText('badge_auto_speed', null, 'Aus Superkraft');
+        elements.autoSpeedsContainer.style.display = '';
+        elements.autoSpeedsContainer.innerHTML = `
+            <div class="auto-speeds-row">
+                ${autoList.map(ex => `
+                    <span class="extra-speed-auto-pill" title="${escapeHtml(badgeLabel)}">⚡ ${escapeHtml(ex.name)}: <strong>${ex.value}</strong></span>
+                `).join('')}
+            </div>
+        `;
+    }
+
     function renderExtraSpeeds() {
         const list = character.speed.extra || [];
         if (list.length === 0) {
@@ -635,19 +865,19 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.btnAddExtraSpeed.addEventListener('click', () => {
             if (!character.speed.extra) character.speed.extra = [];
             const defaultSpeedName = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('default_extra_speed_name') : 'Flight';
-            character.speed.extra.unshift({ id: 'spd-' + Date.now(), name: defaultSpeedName, value: 12 });
+            character.speed.extra.push({ id: 'spd-' + Date.now(), name: defaultSpeedName, value: 12 });
             renderExtraSpeeds();
-            const firstItem = elements.extraSpeedsContainer.querySelector('.extra-speed-item');
-            if (firstItem) firstItem.classList.add('item-newly-added');
+            const speedItems = elements.extraSpeedsContainer.querySelectorAll('.extra-speed-item');
+            const newItem = speedItems.length ? speedItems[speedItems.length - 1] : null;
+            if (newItem) newItem.classList.add('item-newly-added');
             saveCharacterLocally();
             updatePrintSheet();
             showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_speed_added') : "Fortbewegungsart hinzugefügt.");
 
-            // Erstes Eingabefeld fokussieren
-            const firstInput = elements.extraSpeedsContainer.querySelector('.extra-speed-name');
-            if (firstInput) {
-                firstInput.focus();
-                firstInput.select();
+            const newInput = newItem ? newItem.querySelector('.extra-speed-name') : null;
+            if (newInput) {
+                newInput.focus();
+                newInput.select();
             }
         });
     }
@@ -670,10 +900,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const lblAction = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('lbl_power_action') : 'Aktion';
         const lblCost = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('lbl_power_cost') : 'Fokus-Kosten';
         const lblRange = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('lbl_power_range') : 'Reichweite';
+        const lblDuration = i18nText('lbl_power_duration', null, 'Dauer');
+        const lblTrigger = i18nText('lbl_power_trigger', null, 'Auslöser (Trigger)');
         const lblDesc = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('lbl_power_desc') : 'Beschreibung / Effekt';
 
         const phName = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_power_name') : 'z.B. Mighty 1, Evasion, Flight';
         const phRange = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_power_range') : 'Nahkampf, 10 Felder...';
+        const phDuration = i18nText('ph_power_duration', null, 'Sofort, Konzentration, Permanent...');
+        const phTrigger = i18nText('ph_power_trigger', null, 'Optional, z.B. bei Angriff...');
         const phDesc = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_power_desc') : 'Effekt, Schaden, Dauer...';
 
         const titleDel = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('btn_delete_power_title') : 'Kraft entfernen';
@@ -690,6 +924,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang)
                 : p;
             const displayRange = (locP && locP.range !== undefined) ? locP.range : (p.range || '');
+            const displayDuration = (locP && locP.duration !== undefined) ? locP.duration : (p.duration || '');
+            const displayTrigger = (locP && locP.trigger !== undefined) ? locP.trigger : (p.trigger || '');
             const displayEffect = (locP && locP.effect !== undefined) ? locP.effect : (p.effect || '');
 
             return `
@@ -730,6 +966,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="btn btn-secondary btn-sm btn-move-power-down" data-index="${idx}" title="${escapeHtml(titleDown)}" ${idx === character.powers.length - 1 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▼</button>
                     <button class="btn btn-danger btn-sm btn-delete-power" title="${escapeHtml(titleDel)}">✕</button>
                 </div>
+                <div class="power-extra-row">
+                    <div class="form-group">
+                        <label class="form-label">${escapeHtml(lblDuration)}</label>
+                        <input type="text" class="form-input power-duration" value="${escapeHtml(displayDuration)}" placeholder="${escapeHtml(phDuration)}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">${escapeHtml(lblTrigger)}</label>
+                        <input type="text" class="form-input power-trigger" value="${escapeHtml(displayTrigger)}" placeholder="${escapeHtml(phTrigger)}">
+                    </div>
+                </div>
                 <div class="power-desc-full">
                     <label class="form-label" style="margin-bottom: 3px; display: block;">${escapeHtml(lblDesc)}</label>
                     <textarea class="form-input form-textarea power-effect" rows="3" style="width: 100%;" placeholder="${escapeHtml(phDesc)}">${escapeHtml(displayEffect)}</textarea>
@@ -740,11 +986,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
         elements.powersList.querySelectorAll('.power-item').forEach(item => {
             const idx = parseInt(item.dataset.index, 10);
-            item.querySelector('.power-name').addEventListener('input', e => { character.powers[idx].name = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
-            item.querySelector('.power-set').addEventListener('change', e => { character.powers[idx].set = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.power-name').addEventListener('input', e => { character.powers[idx].name = e.target.value; renderAll(false); });
+            item.querySelector('.power-name').addEventListener('blur', () => {
+                sortCharacterEntries();
+                renderPowers();
+                updatePrintSheet();
+                saveCharacterLocally();
+            });
+            item.querySelector('.power-set').addEventListener('change', e => {
+                character.powers[idx].set = e.target.value;
+                sortCharacterEntries();
+                renderAll(true);
+            });
             item.querySelector('.power-action').addEventListener('change', e => { character.powers[idx].action = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
             item.querySelector('.power-cost').addEventListener('input', e => { character.powers[idx].cost = parseInt(e.target.value, 10) || 0; saveCharacterLocally(); updatePrintSheet(); });
             item.querySelector('.power-range').addEventListener('input', e => { character.powers[idx].range = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.power-duration').addEventListener('input', e => { character.powers[idx].duration = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.power-trigger').addEventListener('input', e => { character.powers[idx].trigger = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
             item.querySelector('.power-effect').addEventListener('input', e => { character.powers[idx].effect = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
             
             const btnMoveUp = item.querySelector('.btn-move-power-up');
@@ -792,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             const defaultPowName = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('default_new_power') : 'Neue Kraft';
-            character.powers.unshift({
+            character.powers.push({
                 id: 'pow-' + Date.now(),
                 name: defaultPowName,
                 set: MMRPG_RULES.POWER_SETS[0],
@@ -800,20 +1058,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 cost: 0,
                 range: '',
                 duration: 'Instant',
+                trigger: '',
                 effect: ''
             });
             renderPowers();
             renderTraits();
             renderAll(false);
-            const firstItem = elements.powersList.querySelector('.power-item');
-            if (firstItem) firstItem.classList.add('item-newly-added');
+            const powerItems = elements.powersList.querySelectorAll('.power-item');
+            const lastPowerItem = powerItems.length ? powerItems[powerItems.length - 1] : null;
+            if (lastPowerItem) lastPowerItem.classList.add('item-newly-added');
             showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_power_added') : "Kraft hinzugefügt.");
             
-            // Erstes Eingabefeld fokussieren, damit sofort getippt werden kann
-            const firstInput = elements.powersList.querySelector('.power-name');
-            if (firstInput) {
-                firstInput.focus();
-                firstInput.select();
+            const targetInput = lastPowerItem ? lastPowerItem.querySelector('.power-name') : null;
+            if (targetInput) {
+                targetInput.focus();
+                targetInput.select();
             }
         });
     }
@@ -824,7 +1083,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTraits() {
         const limits = MMRPG_RULES.calculateRuleLimits(character);
         if (elements.traitCountBadge) {
-            elements.traitCountBadge.textContent = ruleCompliance ? `${limits.actualTraits} / ${limits.allowedTraits}` : limits.actualTraits;
+            const freeSuffix = limits.freeTraits > 0 ? ` (+${limits.freeTraits})` : '';
+            elements.traitCountBadge.textContent = ruleCompliance ? `${limits.actualBudgetTraits} / ${limits.allowedTraits}${freeSuffix}` : limits.actualTraits;
         }
 
         if (!character.traits || character.traits.length === 0) {
@@ -846,9 +1106,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? MMRPG_COMPENDIUM.getLocalizedTrait(t, curLang)
                 : t;
             const displayDesc = (locT && locT.description !== undefined) ? locT.description : (t.description || '');
+            const sourceBadgeHtml = (t.autoSource === 'origin' || t.autoSource === 'occupation')
+                ? `<div style="margin-bottom: 4px;"><span class="auto-source-badge source-${t.autoSource}">${escapeHtml(i18nText(t.autoSource === 'origin' ? 'badge_origin_grant' : 'badge_occupation_grant'))}</span></div>`
+                : '';
             return `
             <div class="trait-item">
                 <div style="flex: 1;">
+                    ${sourceBadgeHtml}
                     <input type="text" class="form-input trait-name" value="${escapeHtml(t.name || '')}" placeholder="${escapeHtml(phName)}" style="font-weight: bold; margin-bottom: 4px;">
                     <textarea class="form-input form-textarea trait-desc" rows="4" placeholder="${escapeHtml(phDesc)}">${escapeHtml(displayDesc)}</textarea>
                 </div>
@@ -864,7 +1128,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
 
         elements.traitsList.querySelectorAll('.trait-name').forEach((input, idx) => {
-            input.addEventListener('input', e => { character.traits[idx].name = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            input.addEventListener('input', e => { character.traits[idx].name = e.target.value; renderAll(false); });
+            input.addEventListener('blur', () => {
+                sortCharacterEntries();
+                renderTraits();
+                updatePrintSheet();
+                saveCharacterLocally();
+            });
         });
         elements.traitsList.querySelectorAll('.trait-desc').forEach((input, idx) => {
             input.addEventListener('input', e => { character.traits[idx].description = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
@@ -911,52 +1181,85 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.btnAddTrait.addEventListener('click', () => {
             if (ruleCompliance) {
                 const limits = MMRPG_RULES.calculateRuleLimits(character);
-                if (limits.actualTraits >= limits.allowedTraits) {
-                    showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_max_traits', { actual: limits.actualTraits, allowed: limits.allowedTraits }) : `Maximale Anzahl an Traits erreicht: ${limits.actualTraits} von ${limits.allowedTraits}.`);
+                if (limits.actualBudgetTraits >= limits.allowedTraits) {
+                    showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_max_traits', { actual: limits.actualBudgetTraits, allowed: limits.allowedTraits }) : `Maximale Anzahl an Traits erreicht: ${limits.actualBudgetTraits} von ${limits.allowedTraits}.`);
                     return;
                 }
             }
             if (!character.traits) character.traits = [];
             const defaultTraitName = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('default_new_trait') : 'Neuer Trait';
-            character.traits.unshift({ id: 'tr-' + Date.now(), name: defaultTraitName, description: '' });
+            character.traits.push({ id: 'tr-' + Date.now(), name: defaultTraitName, description: '' });
             renderTraits();
             renderPowers();
             renderAll(false);
-            const firstItem = elements.traitsList.querySelector('.trait-item');
-            if (firstItem) firstItem.classList.add('item-newly-added');
+            const traitItems = elements.traitsList.querySelectorAll('.trait-item');
+            const lastTraitItem = traitItems.length ? traitItems[traitItems.length - 1] : null;
+            if (lastTraitItem) lastTraitItem.classList.add('item-newly-added');
             showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_trait_added') : "Trait hinzugefügt.");
 
-            // Erstes Eingabefeld fokussieren
-            const firstInput = elements.traitsList.querySelector('.trait-name');
-            if (firstInput) {
-                firstInput.focus();
-                firstInput.select();
+            const targetTraitInput = lastTraitItem ? lastTraitItem.querySelector('.trait-name') : null;
+            if (targetTraitInput) {
+                targetTraitInput.focus();
+                targetTraitInput.select();
             }
         });
     }
 
+    function findMentorTagIndex() {
+        if (!Array.isArray(character.tags)) return -1;
+        return character.tags.findIndex(tag => /^mentor(?::\s*.*)?$/i.test(String(tag || '').trim()));
+    }
+
+    function syncMentorTagUI() {
+        if (!elements.mentorTagEditor || !elements.mentorNameInput) return;
+        const idx = findMentorTagIndex();
+        if (idx === -1) {
+            elements.mentorTagEditor.style.display = 'none';
+            if (document.activeElement !== elements.mentorNameInput) {
+                elements.mentorNameInput.value = '';
+            }
+            return;
+        }
+        elements.mentorTagEditor.style.display = 'flex';
+        if (document.activeElement !== elements.mentorNameInput) {
+            const match = String(character.tags[idx] || '').trim().match(/^mentor(?::\s*(.*))?$/i);
+            elements.mentorNameInput.value = (match && match[1]) ? match[1].trim() : '';
+        }
+    }
+
     function renderTags() {
         if (!character.tags) character.tags = [];
+        if (!character.autoTagSources || typeof character.autoTagSources !== 'object') character.autoTagSources = {};
+        syncMentorTagUI();
         if (character.tags.length === 0) {
             const emptyTags = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('empty_tags_editor') : 'Keine Tags hinzugefügt.';
             elements.tagsList.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-dim); padding: 4px 0;">${escapeHtml(emptyTags)}</div>`;
             return;
         }
 
-        elements.tagsList.innerHTML = character.tags.map((tag, idx) => `
+        elements.tagsList.innerHTML = character.tags.map((tag, idx) => {
+            const src = character.autoTagSources[tag];
+            const srcChip = (src === 'origin' || src === 'occupation')
+                ? `<span class="tag-source-chip source-${src}">${escapeHtml(i18nText(src === 'origin' ? 'badge_origin_grant' : 'badge_occupation_grant'))}</span>`
+                : '';
+            return `
             <span class="tag-pill">
+                ${srcChip}
                 ${escapeHtml(tag)}
                 <span class="remove-btn" data-index="${idx}" title="✕">✕</span>
             </span>
-        `).join('');
+        `;
+        }).join('');
 
         elements.tagsList.querySelectorAll('.remove-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.index, 10);
+                const removedTag = character.tags[idx];
+                if (removedTag && character.autoTagSources) {
+                    delete character.autoTagSources[removedTag];
+                }
                 character.tags.splice(idx, 1);
-                renderTags();
-                updatePrintSheet();
-                saveCharacterLocally();
+                renderAll(true);
             });
         });
     }
@@ -966,11 +1269,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const val = elements.tagInput.value.trim();
         if (val) {
             if (!character.tags) character.tags = [];
-            character.tags.push(val);
+            const isMentor = /^mentor(?::\s*(.*))?$/i.test(val);
+            if (isMentor) {
+                const mMatch = val.match(/^mentor(?::\s*(.*))?$/i);
+                const mName = (mMatch && mMatch[1]) ? mMatch[1].trim() : '';
+                const existingIdx = findMentorTagIndex();
+                const formatted = mName ? `Mentor: ${mName}` : 'Mentor';
+                if (existingIdx >= 0) {
+                    const prevTag = character.tags[existingIdx];
+                    if (character.autoTagSources && character.autoTagSources[prevTag]) {
+                        character.autoTagSources[formatted] = character.autoTagSources[prevTag];
+                        if (prevTag !== formatted) delete character.autoTagSources[prevTag];
+                    }
+                    character.tags[existingIdx] = formatted;
+                } else {
+                    character.tags.push(formatted);
+                }
+            } else {
+                character.tags.push(val);
+            }
             elements.tagInput.value = '';
-            renderTags();
-            updatePrintSheet();
-            saveCharacterLocally();
+            sortCharacterEntries();
+            renderAll(true);
+            if (isMentor && elements.mentorNameInput && !val.includes(':')) {
+                elements.mentorNameInput.focus();
+            }
         }
     }
 
@@ -986,18 +1309,154 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (elements.tagPickerSelect) {
-        elements.tagPickerSelect.addEventListener('change', e => {
-            const val = e.target.value;
-            if (val) {
-                if (!character.tags) character.tags = [];
-                character.tags.push(val);
-                renderTags();
-                updatePrintSheet();
-                saveCharacterLocally();
-                showToast(i18nText('toast_tag_added', null, 'Tag hinzugefügt.'));
-                elements.tagPickerSelect.value = '';
+    if (elements.mentorNameInput) {
+        elements.mentorNameInput.addEventListener('input', e => {
+            if (!character.tags) character.tags = [];
+            const mentorName = e.target.value.trim();
+            const newTagVal = mentorName ? `Mentor: ${mentorName}` : 'Mentor';
+            const existingIdx = findMentorTagIndex();
+            if (existingIdx >= 0) {
+                const prevTag = character.tags[existingIdx];
+                if (character.autoTagSources && character.autoTagSources[prevTag]) {
+                    character.autoTagSources[newTagVal] = character.autoTagSources[prevTag];
+                    if (prevTag !== newTagVal) delete character.autoTagSources[prevTag];
+                }
+                character.tags[existingIdx] = newTagVal;
+            } else {
+                character.tags.push(newTagVal);
             }
+            renderTags();
+            updatePrintSheet();
+            saveCharacterLocally();
+        });
+        elements.mentorNameInput.addEventListener('blur', () => {
+            sortCharacterEntries();
+            renderTags();
+            updatePrintSheet();
+            saveCharacterLocally();
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 6b. Team-Up Powers / Team-Up Maneuvers rendern & verwalten
+    // -------------------------------------------------------------------------
+    function renderTeamUpPowers() {
+        if (!Array.isArray(character.teamUpPowers)) character.teamUpPowers = [];
+        if (elements.teamUpCountBadge) {
+            elements.teamUpCountBadge.textContent = character.teamUpPowers.length;
+        }
+        if (!elements.teamUpPowersList) return;
+
+        if (character.teamUpPowers.length === 0) {
+            const emptyMsg = i18nText('empty_teamup_editor', null, 'Noch keine Team-Up Powers eingetragen.');
+            elements.teamUpPowersList.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+            return;
+        }
+
+        const lblName = i18nText('lbl_teamup_name', null, 'Team-Up Name');
+        const phName = i18nText('ph_teamup_name', null, 'z.B. Fastball Special...');
+        const lblPrereq = i18nText('lbl_teamup_prereq', null, 'Voraussetzung / Partner');
+        const phPrereq = i18nText('ph_teamup_prereq', null, 'z.B. Rank 2, 2+ Helden...');
+        const lblCost = i18nText('lbl_teamup_cost', null, 'Fokus-Kosten');
+        const lblDesc = i18nText('lbl_teamup_desc', null, 'Beschreibung / Effekt');
+        const phDesc = i18nText('ph_teamup_desc', null, 'Ablauf, Kombinationseffekt, Bedingungen...');
+        const titleDel = i18nText('btn_delete_teamup_title', null, 'Team-Up Power entfernen');
+        const titleUp = i18nText('btn_move_up', null, 'Nach oben verschieben');
+        const titleDown = i18nText('btn_move_down', null, 'Nach unten verschieben');
+
+        elements.teamUpPowersList.innerHTML = character.teamUpPowers.map((tp, idx) => `
+            <div class="teamup-item" data-index="${idx}">
+                <div class="form-group">
+                    <label class="form-label">${escapeHtml(lblName)}</label>
+                    <input type="text" class="form-input teamup-name" value="${escapeHtml(tp.name || '')}" placeholder="${escapeHtml(phName)}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">${escapeHtml(lblPrereq)}</label>
+                    <input type="text" class="form-input teamup-prereq" value="${escapeHtml(tp.prerequisites || '')}" placeholder="${escapeHtml(phPrereq)}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">${escapeHtml(lblCost)}</label>
+                    <input type="number" class="form-input teamup-cost" value="${tp.cost || 0}" min="0" max="100">
+                </div>
+                <div style="display: flex; gap: 4px; align-items: center; justify-content: flex-end;">
+                    <button class="btn btn-secondary btn-sm btn-move-teamup-up" data-index="${idx}" title="${escapeHtml(titleUp)}" ${idx === 0 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▲</button>
+                    <button class="btn btn-secondary btn-sm btn-move-teamup-down" data-index="${idx}" title="${escapeHtml(titleDown)}" ${idx === character.teamUpPowers.length - 1 ? 'disabled style="opacity: 0.35; cursor: not-allowed;"' : ''}>▼</button>
+                    <button class="btn btn-danger btn-sm btn-delete-teamup" data-index="${idx}" title="${escapeHtml(titleDel)}">✕</button>
+                </div>
+                <div class="power-desc-full">
+                    <label class="form-label" style="margin-bottom: 3px; display: block;">${escapeHtml(lblDesc)}</label>
+                    <textarea class="form-input form-textarea teamup-effect" rows="3" style="width: 100%;" placeholder="${escapeHtml(phDesc)}">${escapeHtml(tp.effect || '')}</textarea>
+                </div>
+            </div>
+        `).join('');
+
+        elements.teamUpPowersList.querySelectorAll('.teamup-item').forEach(item => {
+            const idx = parseInt(item.dataset.index, 10);
+            item.querySelector('.teamup-name').addEventListener('input', e => { character.teamUpPowers[idx].name = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.teamup-prereq').addEventListener('input', e => { character.teamUpPowers[idx].prerequisites = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.teamup-cost').addEventListener('input', e => { character.teamUpPowers[idx].cost = parseInt(e.target.value, 10) || 0; saveCharacterLocally(); updatePrintSheet(); });
+            item.querySelector('.teamup-effect').addEventListener('input', e => { character.teamUpPowers[idx].effect = e.target.value; saveCharacterLocally(); updatePrintSheet(); });
+
+            const btnUp = item.querySelector('.btn-move-teamup-up');
+            if (btnUp) {
+                btnUp.addEventListener('click', () => {
+                    if (idx > 0) {
+                        const tmp = character.teamUpPowers[idx];
+                        character.teamUpPowers[idx] = character.teamUpPowers[idx - 1];
+                        character.teamUpPowers[idx - 1] = tmp;
+                        renderTeamUpPowers();
+                        saveCharacterLocally();
+                        updatePrintSheet();
+                    }
+                });
+            }
+            const btnDown = item.querySelector('.btn-move-teamup-down');
+            if (btnDown) {
+                btnDown.addEventListener('click', () => {
+                    if (idx < character.teamUpPowers.length - 1) {
+                        const tmp = character.teamUpPowers[idx];
+                        character.teamUpPowers[idx] = character.teamUpPowers[idx + 1];
+                        character.teamUpPowers[idx + 1] = tmp;
+                        renderTeamUpPowers();
+                        saveCharacterLocally();
+                        updatePrintSheet();
+                    }
+                });
+            }
+            item.querySelector('.btn-delete-teamup').addEventListener('click', () => {
+                character.teamUpPowers.splice(idx, 1);
+                renderTeamUpPowers();
+                saveCharacterLocally();
+                updatePrintSheet();
+                showToast(i18nText('toast_teamup_removed', null, 'Team-Up Power entfernt.'));
+            });
+        });
+    }
+
+    if (elements.btnAddTeamUp) {
+        elements.btnAddTeamUp.addEventListener('click', () => {
+            if (!Array.isArray(character.teamUpPowers)) character.teamUpPowers = [];
+            character.teamUpPowers.push({
+                id: 'teamup-' + Date.now(),
+                name: i18nText('default_new_teamup', null, 'Neues Team-Up Power'),
+                prerequisites: '',
+                cost: 5,
+                effect: ''
+            });
+            renderTeamUpPowers();
+            saveCharacterLocally();
+            updatePrintSheet();
+            const items = elements.teamUpPowersList ? elements.teamUpPowersList.querySelectorAll('.teamup-item') : [];
+            const lastItem = items.length ? items[items.length - 1] : null;
+            if (lastItem) {
+                lastItem.classList.add('item-newly-added');
+                const firstInp = lastItem.querySelector('.teamup-name');
+                if (firstInp) {
+                    firstInp.focus();
+                    firstInp.select();
+                }
+            }
+            showToast(i18nText('toast_teamup_added', null, 'Team-Up Power hinzugefügt.'));
         });
     }
 
@@ -1016,6 +1475,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { el: elements.size, prop: 'size' },
         { el: elements.distFeatures, prop: 'distinguishingFeatures' },
         { el: elements.origin, prop: 'origin' },
+        { el: elements.origin2, prop: 'origin2' },
         { el: elements.occupation, prop: 'occupation' },
         { el: elements.identity, prop: 'identity' },
         { el: elements.base, prop: 'base' },
@@ -1026,10 +1486,127 @@ document.addEventListener('DOMContentLoaded', () => {
         { el: elements.personality, prop: 'personality' }
     ];
 
+    function syncOriginArray() {
+        character.origins = [character.origin, character.origin2]
+            .map(s => (s || '').trim())
+            .filter(Boolean);
+    }
+
+    function syncOriginOccupationGrants() {
+        if (typeof MMRPG_RULES === 'undefined' || !MMRPG_RULES.getOriginGrants || !MMRPG_RULES.getOccupationGrants) return;
+        syncOriginArray();
+        if (!Array.isArray(character.traits)) character.traits = [];
+        if (!Array.isArray(character.tags)) character.tags = [];
+        if (!character.autoTagSources || typeof character.autoTagSources !== 'object') character.autoTagSources = {};
+
+        const originGrants = MMRPG_RULES.getOriginGrants(character.origins);
+        const occGrants = MMRPG_RULES.getOccupationGrants(character.occupation);
+
+        const desiredOriginTraits = new Set((originGrants.traits || []).map(s => s.trim().toLowerCase()));
+        const desiredOccTraits = new Set((occGrants.traits || []).map(s => s.trim().toLowerCase()));
+
+        // Alte Auto-Traits aufräumen (manuelle Traits ohne autoSource bleiben unberührt)
+        character.traits = character.traits.filter(t => {
+            if (!t || !t.autoSource) return true;
+            const norm = (t.name || '').trim().toLowerCase();
+            if (t.autoSource === 'origin') {
+                if (desiredOriginTraits.has(norm)) return true;
+                if (desiredOccTraits.has(norm)) { t.autoSource = 'occupation'; return true; }
+                return false;
+            }
+            if (t.autoSource === 'occupation') {
+                if (desiredOccTraits.has(norm)) return true;
+                if (desiredOriginTraits.has(norm)) { t.autoSource = 'origin'; return true; }
+                return false;
+            }
+            return true;
+        });
+
+        const addGrantTraits = (names, source) => {
+            names.forEach(traitName => {
+                const norm = traitName.trim().toLowerCase();
+                const exists = character.traits.some(t => (t.name || '').trim().toLowerCase() === norm);
+                if (exists) return;
+                let desc = '';
+                if (typeof MMRPG_COMPENDIUM !== 'undefined' && Array.isArray(MMRPG_COMPENDIUM.TRAITS)) {
+                    const comp = MMRPG_COMPENDIUM.TRAITS.find(ct => (ct.name || '').trim().toLowerCase() === norm);
+                    if (comp) {
+                        const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
+                        const loc = (typeof MMRPG_COMPENDIUM.getLocalizedTrait === 'function')
+                            ? MMRPG_COMPENDIUM.getLocalizedTrait(comp, curLang)
+                            : comp;
+                        desc = (loc && loc.description) || comp.description || '';
+                    }
+                }
+                character.traits.push({
+                    id: 'tr-auto-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name: traitName,
+                    description: desc,
+                    autoSource: source
+                });
+            });
+        };
+
+        addGrantTraits(originGrants.traits || [], 'origin');
+        addGrantTraits(occGrants.traits || [], 'occupation');
+
+        const isMentorTag = (val) => /^mentor(?::\s*.*)?$/i.test(String(val || '').trim());
+        const desiredOriginTags = new Set((originGrants.tags || []).map(s => s.trim().toLowerCase()));
+        const desiredOccTags = new Set((occGrants.tags || []).map(s => s.trim().toLowerCase()));
+
+        character.tags = character.tags.filter(tag => {
+            const src = character.autoTagSources[tag];
+            if (!src) return true;
+            const norm = isMentorTag(tag) ? 'mentor' : String(tag || '').trim().toLowerCase();
+            if (src === 'origin') {
+                if (desiredOriginTags.has(norm)) return true;
+                if (desiredOccTags.has(norm)) { character.autoTagSources[tag] = 'occupation'; return true; }
+                delete character.autoTagSources[tag];
+                return false;
+            }
+            if (src === 'occupation') {
+                if (desiredOccTags.has(norm)) return true;
+                if (desiredOriginTags.has(norm)) { character.autoTagSources[tag] = 'origin'; return true; }
+                delete character.autoTagSources[tag];
+                return false;
+            }
+            return true;
+        });
+
+        Object.keys(character.autoTagSources).forEach(k => {
+            if (!character.tags.includes(k)) delete character.autoTagSources[k];
+        });
+
+        const addGrantTags = (tagNames, source) => {
+            tagNames.forEach(tagName => {
+                const norm = isMentorTag(tagName) ? 'mentor' : tagName.trim().toLowerCase();
+                const exists = character.tags.some(t => {
+                    const tNorm = isMentorTag(t) ? 'mentor' : String(t || '').trim().toLowerCase();
+                    return tNorm === norm;
+                });
+                if (exists) return;
+                character.tags.push(tagName);
+                character.autoTagSources[tagName] = source;
+            });
+        };
+
+        addGrantTags(originGrants.tags || [], 'origin');
+        addGrantTags(occGrants.tags || [], 'occupation');
+    }
+
     textBindings.forEach(binding => {
         if (binding.el) {
             binding.el.addEventListener('input', e => {
                 character[binding.prop] = e.target.value;
+                if (binding.prop === 'origin' || binding.prop === 'origin2' || binding.prop === 'occupation') {
+                    syncOriginOccupationGrants();
+                    renderAll();
+                    return;
+                }
+                if (binding.prop === 'size' || binding.prop === 'damageReductionHealth' || binding.prop === 'damageReductionFocus') {
+                    renderAll(false);
+                    return;
+                }
                 saveCharacterLocally();
                 if (binding.prop === 'name') {
                     updateActiveRosterOptionLabel();
@@ -1046,8 +1623,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.origin) elements.origin.value = val;
             character.origin = val;
             e.target.value = '';
-            saveCharacterLocally();
-            updatePrintSheet();
+            syncOriginOccupationGrants();
+            renderAll();
+        });
+    }
+
+    if (elements.origin2PresetSelect) {
+        elements.origin2PresetSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (!val) return;
+            if (elements.origin2) elements.origin2.value = val;
+            character.origin2 = val;
+            e.target.value = '';
+            syncOriginOccupationGrants();
+            renderAll();
         });
     }
 
@@ -1058,8 +1647,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (elements.occupation) elements.occupation.value = val;
             character.occupation = val;
             e.target.value = '';
-            saveCharacterLocally();
-            updatePrintSheet();
+            syncOriginOccupationGrants();
+            renderAll();
         });
     }
 
@@ -1067,7 +1656,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elements.rank) {
         elements.rank.addEventListener('change', e => {
             character.rank = parseInt(e.target.value, 10) || 1;
-            character.karma = character.rank;
             if (ruleCompliance) {
                 const rankLimits = MMRPG_RULES.RANK_INFO[character.rank] || MMRPG_RULES.RANK_INFO[1];
                 ['melee', 'agility', 'resilience', 'vigilance', 'ego', 'logic'].forEach(k => {
@@ -1089,17 +1677,34 @@ document.addEventListener('DOMContentLoaded', () => {
             const raw = e.target.value.trim();
             if (raw === '' || raw === '-') return;
             const parsed = parseInt(raw, 10);
+            character.karmaManualOverride = true;
             character.karma = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            if (elements.btnResetKarma) elements.btnResetKarma.style.display = 'inline-flex';
             saveCharacterLocally();
             updatePrintSheet();
         });
         elements.karma.addEventListener('blur', e => {
-            const parsed = parseInt(e.target.value, 10);
+            const raw = e.target.value.trim();
+            if (raw === '') {
+                character.karmaManualOverride = false;
+                delete character.karma;
+                renderAll(false);
+                return;
+            }
+            const parsed = parseInt(raw, 10);
             const finalVal = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            character.karmaManualOverride = true;
             character.karma = finalVal;
             e.target.value = finalVal;
-            saveCharacterLocally();
-            updatePrintSheet();
+            renderAll(false);
+        });
+    }
+
+    if (elements.btnResetKarma) {
+        elements.btnResetKarma.addEventListener('click', () => {
+            character.karmaManualOverride = false;
+            delete character.karma;
+            renderAll(false);
         });
     }
 
@@ -1110,33 +1715,66 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Geschwindigkeiten (0 explizit erlaubt, z.B. Swim: 0)
-    const bindSpeedInput = (el, prop, fallbackFn) => {
+    // Geschwindigkeiten (0 explizit erlaubt, z.B. Swim: 0; sonst automatisch nach MMRPG 616 berechnet)
+    const bindSpeedInput = (el, prop) => {
         if (!el) return;
         el.addEventListener('input', e => {
             const raw = e.target.value.trim();
             if (raw === '' || raw === '-') return;
             const parsed = parseInt(raw, 10);
             if (!isNaN(parsed)) {
+                if (!character.speed.manualOverrides || typeof character.speed.manualOverrides !== 'object') {
+                    character.speed.manualOverrides = {};
+                }
+                character.speed.manualOverrides[prop] = true;
                 character.speed[prop] = Math.max(0, parsed);
-                saveCharacterLocally();
-                updatePrintSheet();
+                renderAll(false);
             }
         });
         el.addEventListener('blur', e => {
-            const parsed = parseInt(e.target.value, 10);
-            const finalVal = isNaN(parsed) ? fallbackFn() : Math.max(0, parsed);
-            character.speed[prop] = finalVal;
-            e.target.value = finalVal;
-            saveCharacterLocally();
-            updatePrintSheet();
+            const raw = e.target.value.trim();
+            if (raw === '') {
+                if (character.speed && character.speed.manualOverrides) {
+                    delete character.speed.manualOverrides[prop];
+                }
+                renderAll(false);
+                return;
+            }
+            const parsed = parseInt(raw, 10);
+            if (isNaN(parsed)) {
+                if (character.speed && character.speed.manualOverrides) {
+                    delete character.speed.manualOverrides[prop];
+                }
+            } else {
+                if (!character.speed.manualOverrides || typeof character.speed.manualOverrides !== 'object') {
+                    character.speed.manualOverrides = {};
+                }
+                character.speed.manualOverrides[prop] = true;
+                character.speed[prop] = Math.max(0, parsed);
+            }
+            renderAll(false);
         });
     };
 
-    bindSpeedInput(elements.speedRun, 'run', () => 5);
-    bindSpeedInput(elements.speedClimb, 'climb', () => character.speed.run);
-    bindSpeedInput(elements.speedJump, 'jump', () => character.speed.run);
-    bindSpeedInput(elements.speedSwim, 'swim', () => 0);
+    bindSpeedInput(elements.speedRun, 'run');
+    bindSpeedInput(elements.speedClimb, 'climb');
+    bindSpeedInput(elements.speedJump, 'jump');
+    bindSpeedInput(elements.speedSwim, 'swim');
+
+    [
+        { btn: elements.btnResetSpeedRun, prop: 'run' },
+        { btn: elements.btnResetSpeedClimb, prop: 'climb' },
+        { btn: elements.btnResetSpeedJump, prop: 'jump' },
+        { btn: elements.btnResetSpeedSwim, prop: 'swim' }
+    ].forEach(({ btn, prop }) => {
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            if (character.speed && character.speed.manualOverrides) {
+                delete character.speed.manualOverrides[prop];
+            }
+            renderAll(false);
+        });
+    });
 
     // Helper für Bonus-Eingabefelder (erlaubt Leeren und negative Eingaben während des Tippens)
     const bindBonusInput = (el, targetObj, key) => {
@@ -1226,10 +1864,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Damage Multiplier Boni
+    // Damage Multiplier Boni & Stepper (− / +)
     ['melee', 'agility', 'ego', 'logic'].forEach(key => {
-        if (elements.damage && elements.damage[key] && elements.damage[key].bonus) {
-            bindBonusInput(elements.damage[key].bonus, character.damageBonuses, key);
+        const dmgEl = elements.damage && elements.damage[key];
+        if (!dmgEl) return;
+        if (dmgEl.bonus) {
+            bindBonusInput(dmgEl.bonus, character.damageBonuses, key);
+        }
+        if (dmgEl.btnDec) {
+            dmgEl.btnDec.addEventListener('click', () => {
+                const cur = parseInt(character.damageBonuses[key], 10) || 0;
+                character.damageBonuses[key] = cur - 1;
+                renderAll(false);
+            });
+        }
+        if (dmgEl.btnInc) {
+            dmgEl.btnInc.addEventListener('click', () => {
+                const cur = parseInt(character.damageBonuses[key], 10) || 0;
+                character.damageBonuses[key] = cur + 1;
+                renderAll(false);
+            });
         }
     });
 
@@ -1349,14 +2003,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 derived = MMRPG_RULES.calculateDerivedStats(character);
             }
 
-        // Powers nach Kraftgruppen gruppieren (Objekte behalten für Beschreibungen & Sortierung)
+        const sortLocale = getSortLocale();
+
+        // Powers nach Kraftgruppen gruppieren & konsistent A-Z sortieren (Basic zuerst, dann alphabetisch)
         const powersBySet = {};
         (character.powers || []).forEach(p => {
-            const set = p.set || 'Basic';
-            const cleanSet = set.split('(')[0].trim().toUpperCase();
+            const cleanSet = getCleanPowerSetName(p && p.set);
             if (!powersBySet[cleanSet]) powersBySet[cleanSet] = [];
             powersBySet[cleanSet].push(p);
         });
+        const sortedPowerSetEntries = Object.entries(powersBySet)
+            .sort(([setA], [setB]) => comparePowerSets(setA, setB, sortLocale))
+            .map(([setName, powersArray]) => [
+                setName.toUpperCase(),
+                [...powersArray].sort((a, b) =>
+                    String((a && a.name) || '').trim().localeCompare(String((b && b.name) || '').trim(), sortLocale, { sensitivity: 'base' })
+                )
+            ]);
+
+        const sortedTraits = [...(character.traits || [])].sort((a, b) =>
+            String((a && a.name) || '').trim().localeCompare(String((b && b.name) || '').trim(), sortLocale, { sensitivity: 'base' })
+        );
+        const sortedTags = [...(character.tags || [])].sort((a, b) =>
+            String(a || '').trim().localeCompare(String(b || '').trim(), sortLocale, { sensitivity: 'base' })
+        );
 
         // Speed-Panel Daten (RUN, CLIMB, JUMP, SWIM + dynamische Zusatz-Modi)
         const extraSpeeds = derived.speeds.extra || [];
@@ -1392,33 +2062,61 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        // Powers-Darstellung: Kompakt vs. Mit Erklärungen
+        // Powers-Darstellung: Vollständige Metadaten (Action, Trigger, Duration, Range, Cost) in Kompakt & Detail
         const totalPowersCount = (character.powers || []).length;
         const denseModeClass = totalPowersCount > 10 ? 'dense-mode' : '';
         const emptyPowersText = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_powers') : 'Keine Kräfte eingetragen.';
+        const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
+        const actionLbl = i18nText('sheet_meta_action', null, 'Aktion');
+        const triggerLbl = i18nText('sheet_meta_trigger', null, 'Trigger');
+        const durationLbl = i18nText('sheet_meta_duration', null, 'Dauer');
+        const rangeLbl = i18nText('sheet_meta_range', null, 'Reichweite');
+        const costLbl = i18nText('sheet_meta_cost', null, 'Kosten');
+        const focusShort = i18nText('lbl_focus_short', null, 'Fokus');
+
+        const cleanMetaVal = (v) => {
+            const s = (v === null || v === undefined) ? '' : String(v).trim();
+            if (!s || s === '-' || s === '—' || /^none$/i.test(s) || /^n\/a$/i.test(s) || /^keine?$/i.test(s)) return '';
+            return s;
+        };
+
+        const renderPowerMetaTags = (p, locP) => {
+            const actionVal = cleanMetaVal(locP.action || p.action);
+            const triggerVal = cleanMetaVal(locP.trigger || p.trigger);
+            const durationVal = cleanMetaVal(locP.duration || p.duration);
+            const rangeVal = cleanMetaVal(locP.range || p.range);
+            const costNum = (p.cost !== undefined && p.cost !== null && String(p.cost).trim() !== '') ? Number(p.cost) : 0;
+            const costVal = (!isNaN(costNum) && costNum > 0) ? `${costNum} ${focusShort}` : '';
+
+            return [
+                actionVal ? `<span class="power-meta-tag power-action-tag"><strong>${escapeHtml(actionLbl)}:</strong> ${escapeHtml(actionVal)}</span>` : '',
+                triggerVal ? `<span class="power-meta-tag power-trigger-tag"><strong>${escapeHtml(triggerLbl)}:</strong> ${escapeHtml(triggerVal)}</span>` : '',
+                durationVal ? `<span class="power-meta-tag power-duration-tag"><strong>${escapeHtml(durationLbl)}:</strong> ${escapeHtml(durationVal)}</span>` : '',
+                rangeVal ? `<span class="power-meta-tag power-range-tag"><strong>${escapeHtml(rangeLbl)}:</strong> ${escapeHtml(rangeVal)}</span>` : '',
+                costVal ? `<span class="power-meta-tag power-cost-tag"><strong>${escapeHtml(costLbl)}:</strong> ${escapeHtml(costVal)}</span>` : ''
+            ].filter(Boolean).join('');
+        };
 
         const powersContentHtml = showPowerDescriptions
             ? `
                 <div class="powers-grouped-content show-descriptions ${denseModeClass}">
-                    ${Object.keys(powersBySet).length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
-                    ${Object.entries(powersBySet).map(([setName, powersArray]) => `
+                    ${sortedPowerSetEntries.length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
+                    ${sortedPowerSetEntries.map(([setName, powersArray]) => `
                         <div>
                             <div class="power-set-group-title">${escapeHtml(setName)}</div>
                             <div class="power-bullets-list">
                                 ${powersArray.map(p => {
-                                    const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
                                     const locP = (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getLocalizedPower)
                                         ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang)
                                         : p;
                                     const effectText = locP.effect || p.effect || '';
-                                    const actionText = locP.action || p.action || '';
+                                    const metaBadges = renderPowerMetaTags(p, locP);
                                     return `
                                     <div class="power-detail-item">
                                         <div class="power-detail-row">
                                             <span class="power-bullet-dot">◆</span>
-                                            <span class="power-name-bold">${escapeHtml(p.name || 'Kraft')}</span>
-                                            ${actionText ? `<span class="power-action-tag">${escapeHtml(actionText.split(' ')[0])}</span>` : ''}
-                                            ${p.cost ? `<span class="power-cost-tag">${p.cost}F</span>` : ''}
+                                            <span class="power-name-bold">${escapeHtml(p.name || i18nText('default_new_power', null, 'Kraft'))}</span>
+                                            ${metaBadges}
                                         </div>
                                         ${effectText ? `<div class="power-desc-inline">${escapeHtml(effectText)}</div>` : ''}
                                     </div>
@@ -1430,38 +2128,87 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `
             : `
-                <div class="powers-grouped-content">
-                    ${Object.keys(powersBySet).length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
-                    ${Object.entries(powersBySet).map(([setName, powersArray]) => `
+                <div class="powers-grouped-content ${denseModeClass}">
+                    ${sortedPowerSetEntries.length === 0 ? `<div style="color: #64748b; font-size: 7pt; padding: 10px;">${emptyPowersText}</div>` : ''}
+                    ${sortedPowerSetEntries.map(([setName, powersArray]) => `
                         <div>
                             <div class="power-set-group-title">${escapeHtml(setName)}</div>
-                            <ul class="power-bullets-list">
-                                ${powersArray.map(p => `<li>${escapeHtml(p.name || 'Kraft')}</li>`).join('')}
-                            </ul>
+                            <div class="power-bullets-list">
+                                ${powersArray.map(p => {
+                                    const locP = (typeof MMRPG_COMPENDIUM !== 'undefined' && MMRPG_COMPENDIUM.getLocalizedPower)
+                                        ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang)
+                                        : p;
+                                    const metaBadges = renderPowerMetaTags(p, locP);
+                                    return `
+                                    <div class="power-compact-item">
+                                        <div class="power-detail-row">
+                                            <span class="power-bullet-dot">◆</span>
+                                            <span class="power-name-bold">${escapeHtml(p.name || i18nText('default_new_power', null, 'Kraft'))}</span>
+                                            ${metaBadges}
+                                        </div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
                         </div>
                     `).join('')}
                 </div>
             `;
 
-        // Dynamische Schriftgrößen-Anpassung für die Biografie
-        const totalBioLength = (character.history || '').length + (character.personality || '').length;
-        let bioFontSize = '8.8pt';
-        let bioLineHeight = '1.36';
+        // Team-Up Powers Box (nur anzeigen wenn mindestens 1 Team-Up Power vorhanden)
+        const teamUps = Array.isArray(character.teamUpPowers)
+            ? character.teamUpPowers.filter(tu => tu && ((tu.name && tu.name.trim()) || (tu.prerequisites && tu.prerequisites.trim()) || (tu.effect && tu.effect.trim())))
+            : [];
+        const teamUpTitle = i18nText('sheet_teamup_title', null, 'TEAM-UP POWERS');
+        const prereqLbl = i18nText('sheet_prereq_short', null, 'Voraussetzung');
+        const teamUpBoxHtml = teamUps.length > 0 ? `
+            <div class="official-teamup-box">
+                <div class="teamup-header-bar">${escapeHtml(teamUpTitle)}</div>
+                <div class="teamup-sheet-list">
+                    ${teamUps.map(tu => {
+                        const costVal = (tu.cost !== undefined && tu.cost !== null && Number(tu.cost) > 0)
+                            ? `<span class="power-meta-tag power-cost-tag"><strong>${escapeHtml(costLbl)}:</strong> ${escapeHtml(String(Number(tu.cost)))} ${escapeHtml(focusShort)}</span>`
+                            : '';
+                        return `
+                        <div class="teamup-sheet-item">
+                            <div class="teamup-sheet-row">
+                                <span class="power-bullet-dot">◆</span>
+                                <span class="teamup-sheet-name">${escapeHtml(tu.name || i18nText('default_new_teamup', null, 'Team-Up Power'))}</span>
+                                ${costVal}
+                            </div>
+                            ${tu.prerequisites && tu.prerequisites.trim() ? `<div class="teamup-sheet-prereq"><strong>${escapeHtml(prereqLbl)}:</strong> ${escapeHtml(tu.prerequisites.trim())}</div>` : ''}
+                            ${tu.effect && tu.effect.trim() ? `<div class="teamup-sheet-effect">${escapeHtml(tu.effect.trim())}</div>` : ''}
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        ` : '';
+
+        // Dynamische Schriftgrößen-Anpassung & kompakter Zeilenabstand für Biografie
+        const normalizeBioText = (txt) => String(txt || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        const historyFormatted = normalizeBioText(character.history);
+        const personalityFormatted = normalizeBioText(character.personality);
+        const totalBioLength = historyFormatted.length + personalityFormatted.length;
+        let bioFontSize = '8.5pt';
+        let bioLineHeight = '1.22';
         if (totalBioLength > 1600) {
             bioFontSize = '6.8pt';
-            bioLineHeight = '1.18';
+            bioLineHeight = '1.14';
         } else if (totalBioLength > 1200) {
-            bioFontSize = '7.5pt';
-            bioLineHeight = '1.24';
+            bioFontSize = '7.4pt';
+            bioLineHeight = '1.16';
         } else if (totalBioLength > 750) {
-            bioFontSize = '8.2pt';
-            bioLineHeight = '1.30';
+            bioFontSize = '8.0pt';
+            bioLineHeight = '1.19';
         }
 
         const pw = (character.portrait && character.portrait.width) ? character.portrait.width : 200;
         const ph = (character.portrait && character.portrait.height) ? character.portrait.height : 125;
         const pfit = (character.portrait && character.portrait.fit) ? character.portrait.fit : 'cover';
-        const pUrl = (character.portrait && character.portrait.url) ? character.portrait.url : '';
+        const pUrl = (character.portrait && character.portrait.url) ? sanitizeImageUrl(character.portrait.url) : '';
+
+        elements.printSheet.style.setProperty('--sheet-font-scale', String(sheetFontScale));
 
         elements.printSheet.innerHTML = `
             <div class="official-sheet" style="--col-left-width: ${pw}px; --portrait-height: ${ph}px; --portrait-fit: ${pfit};">
@@ -1482,21 +2229,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="official-portrait-box" id="official-portrait-box" title="${escapeHtml(i18nText('ph_portrait_hover_change', null, '📷 Bild ändern'))}">
                             ${pUrl ? `
                                 <img id="official-portrait-img" src="${escapeHtml(pUrl)}" alt="${escapeHtml(character.name || 'Held')}">
-                                <div class="portrait-overlay-hint no-print">${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_portrait_hover_change') : '📷 Bild ändern'}</div>
+                                <div class="portrait-overlay-hint no-print">${escapeHtml(i18nText('ph_portrait_hover_change', null, '📷 Bild ändern'))}</div>
                             ` : `
                                 <div class="portrait-placeholder" id="portrait-placeholder-btn">
                                     <span style="font-size: 18pt; line-height: 1; display: block; margin-bottom: 3px;">🖼️</span>
                                     <strong>${escapeHtml(character.name || 'HELD')}</strong><br>
-                                    <span style="font-size: 6.5pt; color: #64748b;">${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_portrait_click') : '[ Bild einfügen ]'}</span>
+                                    <span style="font-size: 6.5pt; color: #64748b;">${escapeHtml(i18nText('ph_portrait_click', null, '[ Bild einfügen ]'))}</span>
                                 </div>
-                                <div class="portrait-overlay-hint no-print">${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('ph_portrait_hover_upload') : '📷 Klicken zum Hochladen'}</div>
+                                <div class="portrait-overlay-hint no-print">${escapeHtml(i18nText('ph_portrait_hover_upload', null, '📷 Klicken zum Hochladen'))}</div>
                             `}
                             <!-- Interaktive Zieh-Griffe für Bogen-Vorschau -->
-                            <div class="portrait-resize-handle portrait-resize-se no-print" title="${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_drag_resize_hint') : 'Ziehen zum Ändern von Breite & Höhe'}">
+                            <div class="portrait-resize-handle portrait-resize-se no-print" title="${escapeHtml(i18nText('sheet_drag_resize_hint', null, 'Ziehen zum Ändern von Breite & Höhe'))}">
                                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 2v8H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 6v4H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                             </div>
-                            <div class="portrait-resize-handle portrait-resize-e no-print" title="${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_drag_width_hint') : 'Ziehen zum Ändern der Spaltenbreite'}"></div>
-                            <div class="portrait-resize-handle portrait-resize-s no-print" title="${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_drag_height_hint') : 'Ziehen zum Ändern der Bildhöhe'}"></div>
+                            <div class="portrait-resize-handle portrait-resize-e no-print" title="${escapeHtml(i18nText('sheet_drag_width_hint', null, 'Ziehen zum Ändern der Spaltenbreite'))}"></div>
+                            <div class="portrait-resize-handle portrait-resize-s no-print" title="${escapeHtml(i18nText('sheet_drag_height_hint', null, 'Ziehen zum Ändern der Bildhöhe'))}"></div>
                         </div>
 
                         <!-- ABILITIES TABELLE (3 Spalten wie im Original) -->
@@ -1635,19 +2382,19 @@ document.addEventListener('DOMContentLoaded', () => {
                             <!-- Karma -->
                             <div class="badge-card">
                                 <div class="badge-card-title">KARMA</div>
-                                <div class="badge-card-value">${(character.karma !== undefined && character.karma !== null && character.karma !== '') ? character.karma : derived.rank}</div>
+                                <div class="badge-card-value">${derived.karma}</div>
                             </div>
                             <!-- Health + DR -->
                             <div class="badge-card">
                                 <div class="badge-card-title">HEALTH</div>
                                 <div class="badge-card-value">${derived.maxHealth}</div>
-                                <div class="badge-card-sub">DAMAGE REDUCTION: ${escapeHtml(character.damageReductionHealth || '—')}</div>
+                                <div class="badge-card-sub">DAMAGE REDUCTION: ${escapeHtml((derived.damageReduction && derived.damageReduction.health) || character.damageReductionHealth || '—')}</div>
                             </div>
                             <!-- Focus + DR -->
                             <div class="badge-card">
                                 <div class="badge-card-title">FOCUS</div>
                                 <div class="badge-card-value">${derived.maxFocus}</div>
-                                <div class="badge-card-sub">DAMAGE REDUCTION: ${escapeHtml(character.damageReductionFocus || '—')}</div>
+                                <div class="badge-card-sub">DAMAGE REDUCTION: ${escapeHtml((derived.damageReduction && derived.damageReduction.focus) || character.damageReductionFocus || '—')}</div>
                             </div>
                             <!-- Prominentes Speed Panel -->
                             ${speedPanelHtml}
@@ -1665,15 +2412,15 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div>
                                     <div class="tt-subheading">TRAITS</div>
                                     <ul class="tt-list">
-                                        ${(!character.traits || character.traits.length === 0) ? `<li><em>${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_none') : 'Keine'}</em></li>` : ''}
-                                        ${(character.traits || []).map(t => `<li><strong>${escapeHtml(t.name)}</strong></li>`).join('')}
+                                        ${sortedTraits.length === 0 ? `<li><em>${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_none') : 'Keine'}</em></li>` : ''}
+                                        ${sortedTraits.map(t => `<li><strong>${escapeHtml(t.name)}</strong></li>`).join('')}
                                     </ul>
                                 </div>
                                 <div>
                                     <div class="tt-subheading">TAGS</div>
                                     <ul class="tt-list">
-                                        ${(!character.tags || character.tags.length === 0) ? `<li><em>${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_none') : 'Keine'}</em></li>` : ''}
-                                        ${(character.tags || []).map(tag => `<li>${escapeHtml(tag)}</li>`).join('')}
+                                        ${sortedTags.length === 0 ? `<li><em>${(typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_none') : 'Keine'}</em></li>` : ''}
+                                        ${sortedTags.map(tag => `<li>${escapeHtml(tag)}</li>`).join('')}
                                     </ul>
                                 </div>
                             </div>
@@ -1687,6 +2434,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                             ${powersContentHtml}
                         </div>
+                        ${teamUpBoxHtml}
                     </div>
 
                     <!-- ==============================================
@@ -1703,20 +2451,20 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="bio-prop-line"><strong>Eyes:</strong> ${escapeHtml(character.eyes || '-')} | <strong>Hair:</strong> ${escapeHtml(character.hair || '-')}</div>
                                 <div class="bio-prop-line"><strong>Distinguishing Features:</strong> ${escapeHtml(character.distinguishingFeatures || 'None')}</div>
                                 <div class="bio-prop-line"><strong>Occupation:</strong> ${escapeHtml(character.occupation || '-')}</div>
-                                <div class="bio-prop-line"><strong>Origin:</strong> ${escapeHtml(character.origin || '-')}</div>
+                                <div class="bio-prop-line"><strong>Origin:</strong> ${escapeHtml([character.origin, character.origin2].map(s => (s || '').trim()).filter(Boolean).join(' / ') || '-')}</div>
                                 <div class="bio-prop-line"><strong>Teams:</strong> ${escapeHtml(character.teams || '-')}</div>
                                 <div class="bio-prop-line"><strong>Base:</strong> ${escapeHtml(character.base || '-')}</div>
 
                                 <!-- HISTORY -->
                                 <div class="bio-section-subhead">HISTORY</div>
-                                <div class="bio-narrative-text" style="font-size: ${bioFontSize}; line-height: ${bioLineHeight};">
-                                    ${escapeHtml(character.history || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_history') : 'Keine Vorgeschichte hinterlegt.'))}
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                    ${escapeHtml(historyFormatted || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_history') : 'Keine Vorgeschichte hinterlegt.'))}
                                 </div>
 
                                 <!-- PERSONALITY -->
                                 <div class="bio-section-subhead">PERSONALITY</div>
-                                <div class="bio-narrative-text" style="font-size: ${bioFontSize}; line-height: ${bioLineHeight};">
-                                    ${escapeHtml(character.personality || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_personality') : 'Keine Persönlichkeitsnotizen hinterlegt.'))}
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                    ${escapeHtml(personalityFormatted || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_personality') : 'Keine Persönlichkeitsnotizen hinterlegt.'))}
                                 </div>
                             </div>
                         </div>
@@ -1977,11 +2725,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const newUrl = prompt(promptMsg, currentUrl);
             if (newUrl !== null) {
                 const trimmed = newUrl.trim();
+                const safeUrl = sanitizeImageUrl(trimmed);
+                if (trimmed && !safeUrl) {
+                    showToast(i18nText('toast_image_err', null, 'Fehler: Das Bild konnte nicht geladen werden.'));
+                    return;
+                }
                 if (!character.portrait) character.portrait = {};
-                character.portrait.url = trimmed;
+                character.portrait.url = safeUrl;
                 saveCharacterLocally();
                 updatePrintSheet();
-                showToast(trimmed ? ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_url') : "Bild-URL übernommen!") : ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_removed') : "Bild entfernt."));
+                showToast(safeUrl ? ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_url') : "Bild-URL übernommen!") : ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_removed') : "Bild entfernt."));
             }
         });
     }
@@ -2052,6 +2805,53 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Textgröße des Charakterbogens (--sheet-font-scale, 85% - 130%)
+    function applySheetFontScale(scaleVal, persist = true) {
+        const clamped = Math.min(1.3, Math.max(0.85, Math.round(scaleVal * 20) / 20));
+        sheetFontScale = clamped;
+        const pct = Math.round(clamped * 100);
+        if (elements.printSheet) {
+            elements.printSheet.style.setProperty('--sheet-font-scale', String(clamped));
+        }
+        if (elements.sheetFontScaleRange) {
+            elements.sheetFontScaleRange.value = String(pct);
+        }
+        if (elements.btnResetFontScale) {
+            elements.btnResetFontScale.textContent = `${pct}%`;
+        }
+        if (elements.btnFsFontReset) {
+            elements.btnFsFontReset.textContent = `${pct}%`;
+        }
+        if (persist) {
+            try {
+                localStorage.setItem('mmrpg_sheet_font_scale', String(clamped));
+            } catch (e) {}
+        }
+        checkPrintOverflow();
+    }
+
+    if (elements.sheetFontScaleRange) {
+        elements.sheetFontScaleRange.addEventListener('input', e => {
+            const pct = parseInt(e.target.value, 10) || 100;
+            applySheetFontScale(pct / 100, true);
+        });
+    }
+    if (elements.btnFontScaleDec) {
+        elements.btnFontScaleDec.addEventListener('click', () => {
+            applySheetFontScale(sheetFontScale - 0.05, true);
+        });
+    }
+    if (elements.btnFontScaleInc) {
+        elements.btnFontScaleInc.addEventListener('click', () => {
+            applySheetFontScale(sheetFontScale + 0.05, true);
+        });
+    }
+    if (elements.btnResetFontScale) {
+        elements.btnResetFontScale.addEventListener('click', () => {
+            applySheetFontScale(1, true);
+        });
+    }
+
     // -------------------------------------------------------------------------
     // 9. Umschalten zwischen Editor und Bogen-Vorschau + Mobil-Zoom
     // -------------------------------------------------------------------------
@@ -2085,6 +2885,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateFullscreenUI() {
+        if (elements.fullscreenControlsBar) {
+            elements.fullscreenControlsBar.style.display = (isSheetFullscreen && !fullscreenBarHidden) ? 'flex' : 'none';
+        }
+        if (elements.fullscreenFloatingRestore) {
+            elements.fullscreenFloatingRestore.style.display = (isSheetFullscreen && fullscreenBarHidden) ? 'flex' : 'none';
+        }
+        if (elements.sheetPreviewWrapper) {
+            elements.sheetPreviewWrapper.classList.toggle('fs-bar-hidden', isSheetFullscreen && fullscreenBarHidden);
+            elements.sheetPreviewWrapper.classList.toggle('fullscreen-responsive-mode', isSheetFullscreen && fullscreenLayout === 'responsive');
+            elements.sheetPreviewWrapper.classList.toggle('fullscreen-a4-mode', isSheetFullscreen && fullscreenLayout === 'a4');
+        }
+        if (elements.btnFsLayoutToggle) {
+            elements.btnFsLayoutToggle.textContent = (fullscreenLayout === 'responsive')
+                ? i18nText('fs_layout_a4', null, '📄 DIN-A4-Layout')
+                : i18nText('fs_layout_responsive', null, '📱 Leseansicht');
+        }
+        if (elements.fsZoomControls) {
+            elements.fsZoomControls.style.display = (isSheetFullscreen && fullscreenLayout === 'a4') ? 'inline-flex' : 'none';
+        }
+        if (elements.btnFsNativeToggle) {
+            const supportsNative = Boolean(document.documentElement && typeof document.documentElement.requestFullscreen === 'function');
+            elements.btnFsNativeToggle.style.display = supportsNative ? 'inline-flex' : 'none';
+            if (supportsNative) {
+                elements.btnFsNativeToggle.textContent = document.fullscreenElement
+                    ? i18nText('fs_native_exit', null, '↙ Browser-Vollbild aus')
+                    : i18nText('fs_native_enter', null, '⛶ Browser-Vollbild');
+            }
+        }
+    }
+
     function updateSheetScale() {
         if (!elements.printSheet || !elements.sheetPreviewWrapper || !elements.sheetZoomStage) return;
         const isPreview = elements.printSheet.classList.contains('preview-mode');
@@ -2096,6 +2927,45 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.sheetZoomStage.style.width = '';
             elements.sheetZoomStage.style.height = '';
             currentSheetScale = 1;
+            checkPrintOverflow();
+            return;
+        }
+
+        if (isSheetFullscreen) {
+            if (elements.previewZoomBar) elements.previewZoomBar.style.display = 'none';
+            if (fullscreenLayout === 'responsive') {
+                elements.printSheet.style.transform = '';
+                elements.printSheet.style.transformOrigin = '';
+                elements.printSheet.style.margin = '';
+                elements.sheetZoomStage.style.width = '';
+                elements.sheetZoomStage.style.height = '';
+                currentSheetScale = 1;
+                checkPrintOverflow();
+                return;
+            }
+            const sheetW = elements.printSheet.offsetWidth || 794;
+            const sheetH = elements.printSheet.offsetHeight || 1123;
+            const availW = Math.max(240, (window.innerWidth || 1024) - 28);
+            const availH = Math.max(260, (window.innerHeight || 768) - (fullscreenBarHidden ? 36 : 88));
+            const fitScale = Math.min(1.5, Math.max(0.25, Math.min(availW / sheetW, availH / sheetH)));
+            const effectiveScale = fullscreenCustomZoom !== null
+                ? Math.min(2.0, Math.max(0.3, fullscreenCustomZoom))
+                : fitScale;
+
+            currentSheetScale = effectiveScale;
+            elements.printSheet.style.transformOrigin = 'top left';
+            elements.printSheet.style.transform = `scale(${effectiveScale.toFixed(4)})`;
+            elements.printSheet.style.margin = '0';
+            elements.sheetZoomStage.style.width = `${Math.round(sheetW * effectiveScale)}px`;
+            elements.sheetZoomStage.style.height = `${Math.round(sheetH * effectiveScale)}px`;
+            if (elements.fsZoomPercent) {
+                elements.fsZoomPercent.textContent = `${Math.round(effectiveScale * 100)}%`;
+            }
+            if (elements.btnFsZoomFit) {
+                const isFit = fullscreenCustomZoom === null || Math.abs(effectiveScale - fitScale) < 0.02;
+                elements.btnFsZoomFit.classList.toggle('btn-primary', isFit);
+                elements.btnFsZoomFit.classList.toggle('btn-secondary', !isFit);
+            }
             checkPrintOverflow();
             return;
         }
@@ -2145,6 +3015,196 @@ document.addEventListener('DOMContentLoaded', () => {
         checkPrintOverflow();
     }
 
+    function enterSheetFullscreen(tryNative = true) {
+        if (isSheetFullscreen) return;
+        fullscreenSavedScrollY = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
+        fullscreenOpenedFromEditor = Boolean(elements.mainContent && elements.mainContent.style.display !== 'none');
+
+        fullscreenLayout = (window.innerWidth <= 850) ? 'responsive' : 'a4';
+        fullscreenCustomZoom = null;
+        fullscreenBarHidden = false;
+        isSheetFullscreen = true;
+
+        if (elements.mainContent) elements.mainContent.style.display = 'none';
+        if (elements.printSheet) elements.printSheet.classList.add('preview-mode');
+        if (document.documentElement) document.documentElement.classList.add('sheet-fullscreen-active');
+        if (document.body) document.body.classList.add('sheet-fullscreen-active');
+        if (elements.sheetPreviewWrapper) elements.sheetPreviewWrapper.classList.add('fullscreen-overlay');
+
+        updatePrintSheet();
+        applySheetFontScale(sheetFontScale, false);
+        updateFullscreenUI();
+        updateSheetScale();
+
+        if (tryNative && window.innerWidth > 850 && document.documentElement && typeof document.documentElement.requestFullscreen === 'function') {
+            try {
+                const req = document.documentElement.requestFullscreen();
+                if (req && typeof req.then === 'function') {
+                    req.then(() => {
+                        wasNativeFullscreen = true;
+                        updateFullscreenUI();
+                        updateSheetScale();
+                    }).catch(() => {});
+                }
+            } catch (err) {}
+        }
+    }
+
+    function exitSheetFullscreen(skipNativeExit = false) {
+        if (!isSheetFullscreen) return;
+        isClosingFullscreen = true;
+        isSheetFullscreen = false;
+        fullscreenBarHidden = false;
+        fullscreenCustomZoom = null;
+
+        if (document.documentElement) document.documentElement.classList.remove('sheet-fullscreen-active');
+        if (document.body) document.body.classList.remove('sheet-fullscreen-active');
+        if (elements.sheetPreviewWrapper) {
+            elements.sheetPreviewWrapper.classList.remove('fullscreen-overlay', 'fullscreen-responsive-mode', 'fullscreen-a4-mode', 'fs-bar-hidden');
+        }
+
+        if (fullscreenOpenedFromEditor) {
+            if (elements.mainContent) elements.mainContent.style.display = 'block';
+            if (elements.printSheet) elements.printSheet.classList.remove('preview-mode');
+            if (elements.previewToolbar) elements.previewToolbar.classList.remove('active');
+        }
+
+        if (!skipNativeExit && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+            try {
+                const ex = document.exitFullscreen();
+                if (ex && typeof ex.catch === 'function') ex.catch(() => {});
+            } catch (err) {}
+        }
+        wasNativeFullscreen = false;
+
+        updateFullscreenUI();
+        updateSheetScale();
+        applySheetFontScale(sheetFontScale, false);
+
+        const restoreScroll = () => {
+            if (typeof window.scrollTo === 'function') {
+                window.scrollTo(0, fullscreenSavedScrollY || 0);
+            }
+        };
+        restoreScroll();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => restoreScroll());
+        }
+        setTimeout(() => { isClosingFullscreen = false; }, 80);
+    }
+
+    if (elements.btnOpenFullscreen) {
+        elements.btnOpenFullscreen.addEventListener('click', () => enterSheetFullscreen(true));
+    }
+    if (elements.btnMobileFullscreen) {
+        elements.btnMobileFullscreen.addEventListener('click', () => enterSheetFullscreen(false));
+    }
+    if (elements.btnExitFullscreen) {
+        elements.btnExitFullscreen.addEventListener('click', () => exitSheetFullscreen(false));
+    }
+    if (elements.btnFsExitFloating) {
+        elements.btnFsExitFloating.addEventListener('click', () => exitSheetFullscreen(false));
+    }
+    if (elements.btnFsLayoutToggle) {
+        elements.btnFsLayoutToggle.addEventListener('click', () => {
+            fullscreenLayout = (fullscreenLayout === 'responsive') ? 'a4' : 'responsive';
+            fullscreenCustomZoom = null;
+            if (elements.sheetPreviewWrapper) {
+                elements.sheetPreviewWrapper.scrollTop = 0;
+                elements.sheetPreviewWrapper.scrollLeft = 0;
+            }
+            updateFullscreenUI();
+            updateSheetScale();
+        });
+    }
+    if (elements.btnFsZoomFit) {
+        elements.btnFsZoomFit.addEventListener('click', () => {
+            fullscreenCustomZoom = null;
+            if (elements.sheetPreviewWrapper) elements.sheetPreviewWrapper.scrollLeft = 0;
+            updateSheetScale();
+        });
+    }
+    if (elements.btnFsZoomIn) {
+        elements.btnFsZoomIn.addEventListener('click', () => {
+            if (fullscreenLayout !== 'a4') return;
+            fullscreenCustomZoom = Math.min(2.0, (currentSheetScale || 1) + 0.1);
+            updateSheetScale();
+        });
+    }
+    if (elements.btnFsZoomOut) {
+        elements.btnFsZoomOut.addEventListener('click', () => {
+            if (fullscreenLayout !== 'a4') return;
+            const sheetW = (elements.printSheet && elements.printSheet.offsetWidth) || 794;
+            const sheetH = (elements.printSheet && elements.printSheet.offsetHeight) || 1123;
+            const availW = Math.max(240, (window.innerWidth || 1024) - 28);
+            const availH = Math.max(260, (window.innerHeight || 768) - (fullscreenBarHidden ? 36 : 88));
+            const fitScale = Math.min(1.5, Math.max(0.25, Math.min(availW / sheetW, availH / sheetH)));
+            const next = (currentSheetScale || fitScale) - 0.1;
+            fullscreenCustomZoom = next <= fitScale + 0.01 ? null : Math.max(0.3, next);
+            updateSheetScale();
+        });
+    }
+    if (elements.btnFsFontDec) {
+        elements.btnFsFontDec.addEventListener('click', () => applySheetFontScale(sheetFontScale - 0.05, true));
+    }
+    if (elements.btnFsFontInc) {
+        elements.btnFsFontInc.addEventListener('click', () => applySheetFontScale(sheetFontScale + 0.05, true));
+    }
+    if (elements.btnFsFontReset) {
+        elements.btnFsFontReset.addEventListener('click', () => applySheetFontScale(1, true));
+    }
+    if (elements.btnFsNativeToggle) {
+        elements.btnFsNativeToggle.addEventListener('click', () => {
+            if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+                document.exitFullscreen().catch(() => {});
+            } else if (document.documentElement && typeof document.documentElement.requestFullscreen === 'function') {
+                document.documentElement.requestFullscreen().then(() => {
+                    wasNativeFullscreen = true;
+                    updateFullscreenUI();
+                }).catch(() => {});
+            }
+        });
+    }
+    if (elements.btnFsPrint) {
+        elements.btnFsPrint.addEventListener('click', () => {
+            updatePrintSheet();
+            showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_printed') : "Druckdialog wird geöffnet...");
+            setTimeout(() => {
+                window.print();
+            }, 150);
+        });
+    }
+    if (elements.btnFsHideBar) {
+        elements.btnFsHideBar.addEventListener('click', () => {
+            fullscreenBarHidden = true;
+            updateFullscreenUI();
+            updateSheetScale();
+        });
+    }
+    if (elements.btnFsShowBar) {
+        elements.btnFsShowBar.addEventListener('click', () => {
+            fullscreenBarHidden = false;
+            updateFullscreenUI();
+            updateSheetScale();
+        });
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+            wasNativeFullscreen = true;
+            updateFullscreenUI();
+            updateSheetScale();
+        } else {
+            if (wasNativeFullscreen && isSheetFullscreen && !isClosingFullscreen) {
+                exitSheetFullscreen(true);
+            } else {
+                wasNativeFullscreen = false;
+                updateFullscreenUI();
+                updateSheetScale();
+            }
+        }
+    });
+
     if (elements.btnZoomFit) {
         elements.btnZoomFit.addEventListener('click', () => {
             customSheetScale = null;
@@ -2179,6 +3239,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (elements.tabEditor) {
         elements.tabEditor.addEventListener('click', () => {
+            if (isSheetFullscreen) exitSheetFullscreen(false);
             elements.tabEditor.classList.add('active');
             if (elements.tabPreview) elements.tabPreview.classList.remove('active');
             if (elements.mainContent) elements.mainContent.style.display = 'block';
@@ -2297,7 +3358,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const defaultLabel = i18nText('preset_default', null, '★ Helden-Verwaltung...');
         const blankLabel = i18nText('preset_blank', null, '+ Neues leeres Blatt (Rank 1)');
-        const optgroupLabel = i18nText('roster_optgroup_label', { count: roster.length }, `Gespeicherte Helden (${roster.length})`);
+        const optgroupLabel = i18nText('roster_optgroup_label', { n: roster.length, count: roster.length }, `Gespeicherte Helden (${roster.length})`);
         const fallbackCharName = i18nText('lbl_unnamed_char', null, 'Held');
 
         let html = `<option value="">${escapeHtml(defaultLabel)}</option>`;
@@ -2440,9 +3501,10 @@ document.addEventListener('DOMContentLoaded', () => {
             reader.onload = event => {
                 try {
                     const imported = JSON.parse(event.target.result);
-                    if (imported && (imported.abilities || imported.rank)) {
+                    if (imported && typeof imported === 'object' && !Array.isArray(imported) && (imported.abilities || imported.rank || imported.name)) {
                         character = imported;
                         ensureCharacterStructure(character);
+                        sortCharacterEntries({ skipIfFocused: false });
                         saveToRoster(character);
                         saveCharacterLocally();
                         renderAll();
@@ -2451,7 +3513,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         alert(i18nText('alert_invalid_json'));
                     }
                 } catch (err) {
-                    alert(i18nText('alert_read_error', { error: err.message }));
+                    alert(i18nText('alert_read_error', { msg: err.message, error: err.message }));
                 }
             };
             reader.readAsText(file);
@@ -2489,26 +3551,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // -------------------------------------------------------------------------
-    // 11.1. Kompendium / Bibliothek (Powers & Traits Picker mit Sofortsuche)
+    // 11.1. Kompendium / Bibliothek (Powers, Traits & Tags Picker mit Sofortsuche)
     // -------------------------------------------------------------------------
     compendiumMode = 'powers';
 
     function updateCompendiumSlotsPill() {
         if (!elements.compendiumSlotsPill || typeof MMRPG_RULES === 'undefined') return;
+        if (compendiumMode === 'tags') {
+            elements.compendiumSlotsPill.style.display = 'none';
+            return;
+        }
+        elements.compendiumSlotsPill.style.display = 'inline-block';
         const limits = MMRPG_RULES.calculateRuleLimits(character);
         if (compendiumMode === 'powers') {
             elements.compendiumSlotsPill.textContent = `${limits.actualPowers} / ${limits.allowedPowers}`;
             elements.compendiumSlotsPill.className = `compendium-slots-pill${limits.actualPowers > limits.allowedPowers ? ' pill-over' : ''}`;
         } else {
-            elements.compendiumSlotsPill.textContent = `${limits.actualTraits} / ${limits.allowedTraits}`;
-            elements.compendiumSlotsPill.className = `compendium-slots-pill${limits.actualTraits > limits.allowedTraits ? ' pill-over' : ''}`;
+            const freeSuffix = limits.freeTraits > 0 ? ` (+${limits.freeTraits})` : '';
+            elements.compendiumSlotsPill.textContent = `${limits.actualBudgetTraits} / ${limits.allowedTraits}${freeSuffix}`;
+            elements.compendiumSlotsPill.className = `compendium-slots-pill${limits.actualBudgetTraits > limits.allowedTraits ? ' pill-over' : ''}`;
         }
     }
 
     function openCompendium(mode) {
         compendiumMode = mode;
         elements.compendiumSearchInput.value = '';
-        const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
 
         if (mode === 'powers') {
             const titlePowers = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_title_powers') : '📖 Kräfte-Bibliothek (Offizielles Regelwerk)';
@@ -2519,6 +3586,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 MMRPG_RULES.POWER_SETS.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
             const searchPowersPh = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_search_powers_ph') : '🔍 Suchen nach Kraft (z.B. Mighty, Shield, Blast, Flight)...';
             elements.compendiumSearchInput.placeholder = searchPowersPh;
+        } else if (mode === 'tags') {
+            const titleTags = i18nText('compendium_title_tags', null, '📖 Tags-Bibliothek (Offizielle Tags)');
+            elements.compendiumTitle.innerHTML = escapeHtml(titleTags);
+            elements.compendiumFilterSet.style.display = 'none';
+            elements.compendiumSearchInput.placeholder = i18nText('compendium_search_tags_ph', null, '🔍 Suchen nach Tag (z.B. Mentor, Supernatural, Heroic)...');
         } else {
             const titleTraits = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_title_traits') : '📖 Traits-Bibliothek (Offizielle Charaktereigenschaften)';
             elements.compendiumTitle.innerHTML = escapeHtml(titleTraits);
@@ -2539,11 +3611,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const query = (elements.compendiumSearchInput.value || '').trim().toLowerCase();
         const setFilter = elements.compendiumFilterSet ? elements.compendiumFilterSet.value : '';
         const curLang = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.currentLang : 'de';
+        const sortLocale = getSortLocale();
         const addBtnText = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('btn_add_compendium') : '+ Hinzufügen';
         const alreadyAddedTxt = i18nText('compendium_already_added', null, '✓ Gewählt');
 
         if (compendiumMode === 'powers') {
-            let list = MMRPG_COMPENDIUM.POWERS || [];
+            let list = [...(MMRPG_COMPENDIUM.POWERS || [])];
             if (setFilter) {
                 list = list.filter(p => {
                     const clean = (typeof MMRPG_COMPENDIUM.getCleanSetName === 'function') ? MMRPG_COMPENDIUM.getCleanSetName(p.set) : p.set;
@@ -2556,9 +3629,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     return p.name.toLowerCase().includes(query) || 
                         p.set.toLowerCase().includes(query) || 
                         (p.effect && p.effect.toLowerCase().includes(query)) ||
-                        (loc && loc.effect && loc.effect.toLowerCase().includes(query));
+                        (loc && loc.effect && loc.effect.toLowerCase().includes(query)) ||
+                        (p.trigger && p.trigger.toLowerCase().includes(query)) ||
+                        (loc && loc.trigger && loc.trigger.toLowerCase().includes(query));
                 });
             }
+            list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), sortLocale, { sensitivity: 'base' }));
 
             if (list.length === 0) {
                 const noPowersTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_no_powers') : 'Keine Kräfte gefunden.';
@@ -2572,6 +3648,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const loc = (typeof MMRPG_COMPENDIUM.getLocalizedPower === 'function') ? MMRPG_COMPENDIUM.getLocalizedPower(p, curLang) : p;
                 const costTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_cost', { cost: p.cost }) : `Kosten: ${p.cost} Fokus`;
                 const rangeTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_range', { range: loc.range }) : `Reichweite: ${loc.range}`;
+                const durVal = loc.duration || p.duration || '';
+                const durTxt = durVal ? i18nText('compendium_duration', { duration: durVal }, `Dauer: ${durVal}`) : '';
+                const trigVal = loc.trigger || p.trigger || '';
+                const trigTxt = trigVal ? i18nText('compendium_trigger', { trigger: trigVal }, `Trigger: ${trigVal}`) : '';
                 const isAdded = ownedPowers.has((p.name || '').trim().toLowerCase());
 
                 return `
@@ -2583,7 +3663,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span class="compendium-badge set-badge">${escapeHtml(loc.set)}</span>
                             <span class="compendium-badge action-badge">${escapeHtml(loc.action)}</span>
                             <span class="compendium-badge cost-badge">${escapeHtml(costTxt)}</span>
-                            <span class="compendium-badge">${escapeHtml(rangeTxt)}</span>
+                            ${durTxt ? `<span class="compendium-badge">${escapeHtml(durTxt)}</span>` : ''}
+                            ${loc.range ? `<span class="compendium-badge">${escapeHtml(rangeTxt)}</span>` : ''}
+                            ${trigTxt ? `<span class="compendium-badge trigger-badge">${escapeHtml(trigTxt)}</span>` : ''}
                         </div>
                         <div class="compendium-item-desc">${escapeHtml(loc.effect)}</div>
                     </div>
@@ -2607,7 +3689,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     const powerToAdd = list[idx];
                     const loc = (typeof MMRPG_COMPENDIUM.getLocalizedPower === 'function') ? MMRPG_COMPENDIUM.getLocalizedPower(powerToAdd, curLang) : powerToAdd;
-                    character.powers.unshift({
+                    character.powers.push({
                         id: 'pow-' + Date.now(),
                         name: powerToAdd.name,
                         set: loc.set,
@@ -2615,8 +3697,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         cost: powerToAdd.cost,
                         range: loc.range || powerToAdd.range,
                         duration: loc.duration || powerToAdd.duration,
+                        trigger: loc.trigger || powerToAdd.trigger || '',
                         effect: loc.effect || powerToAdd.effect
                     });
+                    sortCharacterEntries();
                     renderAll();
                     renderCompendiumResults();
                     showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_power_added') : `"${powerToAdd.name}" hinzugefügt!`);
@@ -2624,7 +3708,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
         } else if (compendiumMode === 'traits') {
-            let list = MMRPG_COMPENDIUM.TRAITS || [];
+            let list = [...(MMRPG_COMPENDIUM.TRAITS || [])];
             if (query) {
                 list = list.filter(t => {
                     const loc = (typeof MMRPG_COMPENDIUM.getLocalizedTrait === 'function') ? MMRPG_COMPENDIUM.getLocalizedTrait(t, curLang) : t;
@@ -2633,6 +3717,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         (loc && loc.description && loc.description.toLowerCase().includes(query));
                 });
             }
+            list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), sortLocale, { sensitivity: 'base' }));
 
             if (list.length === 0) {
                 const noTraitsTxt = (typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('compendium_no_traits') : 'Keine Traits gefunden.';
@@ -2669,22 +3754,89 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.addEventListener('click', () => {
                     if (ruleCompliance) {
                         const limits = MMRPG_RULES.calculateRuleLimits(character);
-                        if (limits.actualTraits >= limits.allowedTraits) {
-                            showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_max_traits', { actual: limits.actualTraits, allowed: limits.allowedTraits }) : `Maximale Anzahl an Traits erreicht: ${limits.actualTraits} von ${limits.allowedTraits}.`);
+                        if (limits.actualBudgetTraits >= limits.allowedTraits) {
+                            showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_max_traits', { actual: limits.actualBudgetTraits, allowed: limits.allowedTraits }) : `Maximale Anzahl an Traits erreicht: ${limits.actualBudgetTraits} von ${limits.allowedTraits}.`);
                             return;
                         }
                     }
                     const traitToAdd = list[idx];
                     const loc = (typeof MMRPG_COMPENDIUM.getLocalizedTrait === 'function') ? MMRPG_COMPENDIUM.getLocalizedTrait(traitToAdd, curLang) : traitToAdd;
                     if (!character.traits) character.traits = [];
-                    character.traits.unshift({
+                    character.traits.push({
                         id: 'tr-' + Date.now(),
                         name: traitToAdd.name,
                         description: loc.description || traitToAdd.description
                     });
+                    sortCharacterEntries();
                     renderAll();
                     renderCompendiumResults();
                     showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_trait_added') : `Trait "${traitToAdd.name}" hinzugefügt!`);
+                });
+            });
+
+        } else if (compendiumMode === 'tags') {
+            let list = [...(MMRPG_COMPENDIUM.TAGS || [])]
+                .sort((a, b) => String(a || '').localeCompare(String(b || ''), sortLocale, { sensitivity: 'base' }));
+            if (query) {
+                list = list.filter(tag => String(tag).toLowerCase().includes(query));
+            }
+
+            if (list.length === 0) {
+                const noTagsTxt = i18nText('compendium_no_tags', null, 'Keine Tags gefunden.');
+                elements.compendiumResultsList.innerHTML = `<div style="text-align: center; padding: 30px; color: var(--text-dim);">${escapeHtml(noTagsTxt)}</div>`;
+                return;
+            }
+
+            const officialTagBadge = i18nText('compendium_official_tag', null, 'Offizieller Tag');
+            const normTagKey = (t) => (/^mentor(?::\s*.*)?$/i.test(String(t || '').trim()) ? 'mentor' : String(t || '').trim().toLowerCase());
+            const ownedTags = new Set((character.tags || []).map(normTagKey));
+
+            elements.compendiumResultsList.innerHTML = list.map((tagName, idx) => {
+                const isAdded = ownedTags.has(normTagKey(tagName));
+                return `
+                <div class="compendium-item-card">
+                    <div class="compendium-item-info">
+                        <div class="compendium-item-title">
+                            ${escapeHtml(tagName)}
+                            ${isAdded ? `<span class="compendium-badge added-badge">${escapeHtml(alreadyAddedTxt)}</span>` : ''}
+                            <span class="compendium-badge tag-badge">${escapeHtml(officialTagBadge)}</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm btn-compendium-add-tag" data-index="${idx}" ${isAdded ? 'disabled style="opacity: 0.55; cursor: default;"' : ''}>
+                        ${escapeHtml(isAdded ? alreadyAddedTxt : addBtnText)}
+                    </button>
+                </div>
+                `;
+            }).join('');
+
+            elements.compendiumResultsList.scrollTop = prevScrollTop;
+
+            elements.compendiumResultsList.querySelectorAll('.btn-compendium-add-tag').forEach((btn, idx) => {
+                btn.addEventListener('click', () => {
+                    const tagToAdd = list[idx];
+                    if (!character.tags) character.tags = [];
+                    if (tagToAdd === 'Mentor') {
+                        if (findMentorTagIndex() === -1) {
+                            character.tags.push('Mentor');
+                            sortCharacterEntries();
+                            renderAll();
+                            showToast(i18nText('toast_tag_added', null, 'Tag hinzugefügt.'));
+                        }
+                        if (elements.compendiumModal) elements.compendiumModal.classList.remove('active');
+                        if (elements.mentorNameInput) {
+                            elements.mentorNameInput.focus();
+                            elements.mentorNameInput.select();
+                        }
+                        return;
+                    }
+                    const alreadyHas = character.tags.some(t => normTagKey(t) === normTagKey(tagToAdd));
+                    if (!alreadyHas) {
+                        character.tags.push(tagToAdd);
+                        sortCharacterEntries();
+                        renderAll();
+                        renderCompendiumResults();
+                        showToast(i18nText('toast_tag_added', null, 'Tag hinzugefügt.'));
+                    }
                 });
             });
         }
@@ -2695,6 +3847,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (elements.btnOpenTraitsCompendium) {
         elements.btnOpenTraitsCompendium.addEventListener('click', () => openCompendium('traits'));
+    }
+    if (elements.btnOpenTagsCompendium) {
+        elements.btnOpenTagsCompendium.addEventListener('click', () => openCompendium('tags'));
     }
     if (elements.compendiumSearchInput) {
         elements.compendiumSearchInput.addEventListener('input', renderCompendiumResults);
@@ -2715,15 +3870,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key !== 'Escape') return;
         if (elements.compendiumModal && elements.compendiumModal.classList.contains('active')) {
             elements.compendiumModal.classList.remove('active');
+            return;
         }
         if (elements.settingsModal && elements.settingsModal.classList.contains('active')) {
             elements.settingsModal.classList.remove('active');
+            return;
         }
         if (elements.languageWelcomeModal && elements.languageWelcomeModal.classList.contains('active')) {
             try {
                 localStorage.setItem('mmrpg_lang_chosen', 'true');
             } catch (err) {}
             elements.languageWelcomeModal.classList.remove('active');
+            return;
+        }
+        if (isSheetFullscreen) {
+            exitSheetFullscreen(false);
         }
     });
 
@@ -2748,32 +3909,76 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------
     // 13. Hilfsfunktionen
     // -------------------------------------------------------------------------
+    function sanitizeImageUrl(url) {
+        if (!url || typeof url !== 'string') return '';
+        const trimmed = url.trim();
+        if (!trimmed) return '';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (/^data:image\/(png|jpeg|jpg|gif|webp|bmp|avif);/i.test(trimmed)) return trimmed;
+        if (/^[a-zA-Z0-9._\/-]+$/.test(trimmed) && !trimmed.includes(':')) return trimmed;
+        return '';
+    }
+
     function ensureCharacterStructure(char) {
-        if (!char) return;
+        if (!char || typeof char !== 'object') return;
         if (!char.id || char.id === 'char-spiderman') char.id = 'char-' + Date.now();
+        if (char.karmaManualOverride === undefined) char.karmaManualOverride = false;
         if (char.identity === 'Secret Identity' || !char.identity) char.identity = 'Geheim';
         if (char.identity === 'Public Identity') char.identity = 'Öffentlich';
-        if (!char.abilities) char.abilities = { melee: 1, agility: 1, resilience: 1, vigilance: 1, ego: 1, logic: 0 };
+        if (!char.abilities || typeof char.abilities !== 'object') char.abilities = { melee: 1, agility: 1, resilience: 1, vigilance: 1, ego: 1, logic: 0 };
         // Kompatibilität might -> melee
         if (char.abilities.melee === undefined && char.abilities.might !== undefined) {
             char.abilities.melee = char.abilities.might;
         }
-        if (!char.defenseBonuses) char.defenseBonuses = { melee: 0, agility: 0, resilience: 0, vigilance: 0, ego: 0, logic: 0 };
-        if (!char.nonCombatBonuses) char.nonCombatBonuses = { melee: 0, agility: 0, resilience: 0, vigilance: 0, ego: 0, logic: 0 };
-        if (!char.damageBonuses) char.damageBonuses = { melee: 0, agility: 0, ego: 0, logic: 0 };
+        if (!char.defenseBonuses || typeof char.defenseBonuses !== 'object') char.defenseBonuses = { melee: 0, agility: 0, resilience: 0, vigilance: 0, ego: 0, logic: 0 };
+        if (!char.nonCombatBonuses || typeof char.nonCombatBonuses !== 'object') char.nonCombatBonuses = { melee: 0, agility: 0, resilience: 0, vigilance: 0, ego: 0, logic: 0 };
+        if (!char.damageBonuses || typeof char.damageBonuses !== 'object') char.damageBonuses = { melee: 0, agility: 0, ego: 0, logic: 0 };
 
         if (!char.speed || typeof char.speed !== 'object') {
             const oldSpeed = parseInt(char.speed, 10) || 5;
-            char.speed = { run: oldSpeed, climb: oldSpeed, jump: oldSpeed, swim: Math.floor(oldSpeed / 2), extra: [] };
+            char.speed = { run: oldSpeed, climb: Math.ceil(oldSpeed / 2), jump: Math.ceil(oldSpeed / 2), swim: Math.ceil(oldSpeed / 2), manualOverrides: {}, extra: [] };
+        } else if (!char.speed.manualOverrides || typeof char.speed.manualOverrides !== 'object') {
+            const isOldDefault = (char.speed.run === 5 && char.speed.climb === 5 && char.speed.jump === 5 && char.speed.swim === 2);
+            char.speed.manualOverrides = {};
+            if (!isOldDefault) {
+                if (char.speed.run !== undefined) char.speed.manualOverrides.run = true;
+                if (char.speed.climb !== undefined) char.speed.manualOverrides.climb = true;
+                if (char.speed.jump !== undefined) char.speed.manualOverrides.jump = true;
+                if (char.speed.swim !== undefined) char.speed.manualOverrides.swim = true;
+            }
         }
-        if (!Array.isArray(char.speed.extra)) char.speed.extra = [];
-        if (!Array.isArray(char.powers)) char.powers = [];
-        if (!Array.isArray(char.traits)) char.traits = [];
-        if (!Array.isArray(char.tags)) char.tags = [];
+        char.speed.extra = Array.isArray(char.speed.extra)
+            ? char.speed.extra.filter(ex => ex && typeof ex === 'object')
+            : [];
+        if (!char.autoTagSources || typeof char.autoTagSources !== 'object') char.autoTagSources = {};
+        if (Array.isArray(char.origins) && char.origins.length > 0) {
+            if (char.origin === undefined) char.origin = char.origins[0] || '';
+            if (char.origin2 === undefined) char.origin2 = char.origins[1] || '';
+        } else {
+            if (char.origin === undefined) char.origin = '';
+            if (char.origin2 === undefined) char.origin2 = '';
+            char.origins = [char.origin, char.origin2].map(s => (s || '').trim()).filter(Boolean);
+        }
+        char.powers = Array.isArray(char.powers)
+            ? char.powers.filter(p => p && typeof p === 'object')
+            : [];
+        char.powers.forEach(p => {
+            if (p.trigger === undefined) p.trigger = '';
+            if (p.duration === undefined) p.duration = '';
+        });
+        char.teamUpPowers = Array.isArray(char.teamUpPowers)
+            ? char.teamUpPowers.filter(tu => tu && typeof tu === 'object')
+            : [];
+        char.traits = Array.isArray(char.traits)
+            ? char.traits.filter(t => t && typeof t === 'object')
+            : [];
+        char.tags = Array.isArray(char.tags)
+            ? char.tags.map(t => (typeof t === 'string' ? t.trim() : '')).filter(Boolean)
+            : [];
 
         if (!char.portrait || typeof char.portrait !== 'object') {
             char.portrait = {
-                url: typeof char.portrait === 'string' ? char.portrait : '',
+                url: typeof char.portrait === 'string' ? sanitizeImageUrl(char.portrait) : '',
                 width: 200,
                 height: 125,
                 fit: 'cover'
@@ -2782,7 +3987,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (char.portrait.width === undefined) char.portrait.width = 200;
         if (char.portrait.height === undefined) char.portrait.height = 125;
         if (!char.portrait.fit) char.portrait.fit = 'cover';
-        if (char.portrait.url === undefined) char.portrait.url = '';
+        char.portrait.url = sanitizeImageUrl(char.portrait.url);
     }
 
     function showToast(msg) {
@@ -2847,7 +4052,6 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.languageSelect.value = activeLang;
             elements.languageSelect.addEventListener('change', (e) => {
                 MMRPG_I18N.setLanguage(e.target.value);
-                renderAll(true);
             });
         }
     }
@@ -2876,9 +4080,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     elements.languageSelect.value = lang;
                 }
                 elements.languageWelcomeModal.classList.remove('active');
-                if (typeof window.refreshI18nDynamicContent === 'function') {
-                    window.refreshI18nDynamicContent();
-                }
             });
         });
 
@@ -2911,9 +4112,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (elements.compendiumModal && elements.compendiumModal.classList.contains('active')) {
             renderCompendiumResults();
         }
+        if (isSheetFullscreen) {
+            updateFullscreenUI();
+        }
     };
 
     applyTheme(currentTheme);
+    applySheetFontScale(sheetFontScale, false);
     setRuleCompliance(ruleCompliance, false);
     if (elements.togglePowerDescEditor) elements.togglePowerDescEditor.checked = showPowerDescriptions;
     if (elements.togglePowerDescPreview) elements.togglePowerDescPreview.checked = showPowerDescriptions;

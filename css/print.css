@@ -6,6 +6,7 @@
 
 #print-sheet {
     display: none;
+    --sheet-font-scale: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -17,7 +18,7 @@
     background: #ffffff !important;
     color: #111827 !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 8.5pt;
+    font-size: calc(8.5pt * var(--sheet-font-scale, 1));
     line-height: 1.25;
     width: 210mm;
     height: 297mm;
@@ -55,7 +56,7 @@
 
 .official-char-title {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 16pt;
+    font-size: calc(16pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -69,7 +70,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 9.5pt;
+    font-size: calc(9.5pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     padding: 2.5px 8px;
     letter-spacing: 0.8px;
@@ -97,6 +98,7 @@
     justify-content: space-between;
     height: 100%;
     min-height: 0;
+    min-width: 0;
 }
 
 .official-portrait-box {
@@ -172,7 +174,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 8.5pt;
+    font-size: calc(8.5pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     padding: 2.5px 6px;
     text-transform: uppercase;
@@ -183,7 +185,7 @@
     width: 100%;
     height: 100%;
     border-collapse: collapse;
-    font-size: 8pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     text-align: center;
     flex: 1;
     min-height: 0;
@@ -196,7 +198,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     padding: 3.5px 2px;
-    font-size: 6pt;
+    font-size: calc(6pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     line-height: 1.1;
@@ -211,14 +213,14 @@
 }
 
 .stat-score-val {
-    font-size: 15pt;
+    font-size: calc(14.5pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     line-height: 1;
     color: #111827;
 }
 
 .stat-sub-label {
-    font-size: 5.6pt;
+    font-size: calc(5.6pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     color: #4b5563;
@@ -228,13 +230,13 @@
 }
 
 .stat-def-val {
-    font-size: 15pt;
+    font-size: calc(14.5pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     color: #111827;
 }
 
 .stat-check-val {
-    font-size: 15pt;
+    font-size: calc(14.5pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     color: #111827;
 }
@@ -267,13 +269,15 @@
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    padding: 3.5px 6px;
+    padding: 3px 4px;
     border-bottom: 1.5px solid #ffffff;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    gap: 3px;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
     box-sizing: border-box;
 }
 
@@ -282,14 +286,14 @@
 }
 
 .damage-type-pill {
-    font-size: 6.8pt;
+    font-size: clamp(5.5pt, calc(6.5pt * var(--sheet-font-scale, 1)), 8pt);
     font-weight: 800;
     text-transform: uppercase;
-    width: 28px;
+    width: 24px;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     text-align: center;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -303,12 +307,13 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     border-radius: 3px;
-    padding: 3px 5px;
+    padding: 2px 3px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     flex: 1.25;
+    min-width: 0;
     white-space: nowrap;
     height: 80%;
     box-sizing: border-box;
@@ -320,17 +325,17 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 6.8pt;
+    font-size: clamp(5.2pt, calc(6.4pt * var(--sheet-font-scale, 1)), 7.6pt);
     font-weight: 800;
-    padding: 1px 3.5px;
+    padding: 1px 2.5px;
     border-radius: 2px;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
     display: inline-block;
     vertical-align: middle;
 }
 
 .damage-mult-val {
-    font-size: 11pt;
+    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
     font-weight: 800;
     color: #111827;
     white-space: nowrap;
@@ -341,10 +346,10 @@
 
 .damage-plus-symbol {
     color: #ffffff;
-    font-size: 11pt;
+    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
     font-weight: 900;
     flex-shrink: 0;
-    width: 10px;
+    width: 9px;
     text-align: center;
     line-height: 1;
 }
@@ -355,18 +360,19 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     border-radius: 3px;
-    padding: 3px 5px;
+    padding: 2px 3px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex: 0.85;
+    min-width: 0;
     white-space: nowrap;
     height: 80%;
     box-sizing: border-box;
 }
 
 .damage-score-val {
-    font-size: 11pt;
+    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
     font-weight: 800;
     color: #111827;
     line-height: 1;
@@ -378,8 +384,10 @@
 .col-middle {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     height: 100%;
+    min-height: 0;
+    min-width: 0;
 }
 
 .profile-badges-grid {
@@ -398,7 +406,7 @@
 }
 
 .badge-card-title {
-    font-size: 6.8pt;
+    font-size: calc(6.8pt * var(--sheet-font-scale, 1));
     font-weight: 600;
     text-transform: uppercase;
     color: #4b5563;
@@ -409,14 +417,14 @@
 }
 
 .badge-card-value {
-    font-size: 16pt;
+    font-size: calc(15pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     color: #111827;
     line-height: 1.1;
 }
 
 .badge-card-sub {
-    font-size: 5.6pt;
+    font-size: calc(5.6pt * var(--sheet-font-scale, 1));
     color: #6b7280;
     font-weight: 600;
 }
@@ -508,7 +516,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 8pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     padding: 2px 6px;
     text-transform: uppercase;
@@ -520,12 +528,12 @@
     grid-template-columns: 1.1fr 0.9fr;
     gap: 8px;
     padding: 4px 6px;
-    font-size: 7pt;
+    font-size: calc(7pt * var(--sheet-font-scale, 1));
     background: #ffffff;
 }
 
 .tt-subheading {
-    font-size: 6.8pt;
+    font-size: calc(6.8pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     color: #111827;
@@ -544,7 +552,7 @@
     margin-bottom: 1.5px;
     padding-left: 8px;
     position: relative;
-    line-height: 1.2;
+    line-height: 1.18;
 }
 
 .tt-list li::before {
@@ -562,6 +570,7 @@
     border-radius: 4px;
     overflow: hidden;
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
@@ -572,7 +581,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 8pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     padding: 2px 6px;
     text-transform: uppercase;
@@ -583,24 +592,31 @@
 }
 
 .powers-header-meta {
-    font-size: 6.5pt;
+    font-size: calc(6.5pt * var(--sheet-font-scale, 1));
     font-weight: 600;
     opacity: 0.9;
 }
 
-/* Kompakte Darstellung (Standard) - Deutlich größer und angenehm lesbar */
+/* Kompakte Darstellung (Standard) - Klar strukturiert inkl. Metadaten */
 .powers-grouped-content {
-    padding: 6px 8px;
-    font-size: 8.5pt;
+    padding: 5px 7px;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     background: #ffffff;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
     flex: 1;
+    min-height: 0;
+    align-content: start;
+}
+
+.powers-grouped-content.dense-mode {
+    gap: 5px;
+    padding: 4px 6px;
 }
 
 .power-set-group-title {
-    font-size: 8.5pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     text-transform: uppercase;
     color: #b91c1c;
@@ -613,15 +629,15 @@
 .power-bullets-list {
     list-style: none;
     padding: 0;
-    margin: 0 0 6px 0;
+    margin: 0 0 4px 0;
 }
 
 .power-bullets-list li {
-    font-size: 8.5pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     margin-bottom: 2.5px;
     padding-left: 10px;
     position: relative;
-    line-height: 1.28;
+    line-height: 1.24;
     color: #1f2937;
     font-weight: 600;
 }
@@ -639,30 +655,37 @@
 .powers-grouped-content.show-descriptions {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 7px;
+    gap: 6px;
     padding: 5px 7px;
-    font-size: 8pt;
+    font-size: calc(7.8pt * var(--sheet-font-scale, 1));
 }
 
 .powers-grouped-content.show-descriptions.dense-mode {
-    gap: 5px;
+    gap: 4px;
     padding: 4px 6px;
 }
 
 .power-detail-item {
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     padding-left: 0;
-    line-height: 1.22;
+    line-height: 1.2;
 }
 
-.power-detail-item::before {
+.power-compact-item {
+    margin-bottom: 3px;
+    padding-left: 0;
+    line-height: 1.18;
+}
+
+.power-detail-item::before,
+.power-compact-item::before {
     display: none !important;
 }
 
 .power-detail-row {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 3px;
     flex-wrap: wrap;
 }
 
@@ -672,43 +695,135 @@
 }
 
 .power-name-bold {
-    font-size: 8.2pt;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     color: #111827;
 }
 
-.power-cost-tag {
-    font-size: 6.5pt;
-    background: #e0f2fe;
-    color: #0369a1;
-    font-weight: 700;
-    padding: 0.5px 3.5px;
-    border-radius: 2px;
-}
-
-.power-action-tag {
-    font-size: 6.5pt;
-    background: #f1f5f9;
-    color: #475569;
+.power-meta-tag {
+    font-size: calc(6pt * var(--sheet-font-scale, 1));
     font-weight: 600;
     padding: 0.5px 3.5px;
     border-radius: 2px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.power-cost-tag {
+    font-size: calc(6.2pt * var(--sheet-font-scale, 1));
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 700;
+    padding: 0.5px 4px;
+    border-radius: 2px;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+}
+
+.power-action-tag {
+    font-size: calc(6pt * var(--sheet-font-scale, 1));
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+    padding: 0.5px 3.5px;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.power-trigger-tag {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.power-duration-tag {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.power-range-tag {
+    background: #ecfdf5;
+    color: #047857;
 }
 
 .power-desc-inline {
-    font-size: 7.2pt;
+    font-size: calc(7.1pt * var(--sheet-font-scale, 1));
     color: #374151;
-    padding-left: 10px;
-    line-height: 1.25;
+    padding-left: 9px;
+    line-height: 1.22;
     margin-top: 1px;
 }
 
 .dense-mode .power-name-bold {
-    font-size: 7.6pt;
+    font-size: calc(7.4pt * var(--sheet-font-scale, 1));
 }
 .dense-mode .power-desc-inline {
-    font-size: 6.8pt;
+    font-size: calc(6.7pt * var(--sheet-font-scale, 1));
+    line-height: 1.18;
+}
+
+/* TEAM-UP POWERS BOX (Optional in Spalte 2 unter Powers) */
+.official-teamup-box {
+    border: 2px solid #b91c1c;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 5px;
+    background: #ffffff;
+    flex-shrink: 0;
+}
+
+.teamup-header-bar {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: calc(7.6pt * var(--sheet-font-scale, 1));
+    font-weight: 700;
+    padding: 2px 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+}
+
+.teamup-sheet-list {
+    padding: 4px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #ffffff;
+}
+
+.teamup-sheet-item {
+    font-size: calc(7.2pt * var(--sheet-font-scale, 1));
     line-height: 1.2;
+}
+
+.teamup-sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.teamup-sheet-name {
+    font-size: calc(7.6pt * var(--sheet-font-scale, 1));
+    font-weight: 800;
+    color: #111827;
+}
+
+.teamup-sheet-prereq {
+    font-size: calc(6.4pt * var(--sheet-font-scale, 1));
+    color: #475569;
+    font-weight: 600;
+    padding-left: 9px;
+    margin-top: 0.5px;
+}
+
+.teamup-sheet-effect {
+    font-size: calc(6.9pt * var(--sheet-font-scale, 1));
+    color: #374151;
+    padding-left: 9px;
+    margin-top: 1px;
+    line-height: 1.18;
 }
 
 /* ==========================================================================
@@ -719,6 +834,8 @@
     flex-direction: column;
     justify-content: space-between;
     height: 100%;
+    min-height: 0;
+    min-width: 0;
 }
 
 .official-bio-box {
@@ -728,6 +845,7 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+    min-height: 0;
 }
 
 .bio-header-bar {
@@ -736,7 +854,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 8.5pt;
+    font-size: calc(8.5pt * var(--sheet-font-scale, 1));
     font-weight: 700;
     padding: 2.5px 6px;
     text-transform: uppercase;
@@ -744,20 +862,22 @@
 }
 
 .bio-content-pad {
-    padding: 6px 8px;
-    font-size: 8pt;
+    padding: 5px 7px;
+    font-size: calc(8pt * var(--sheet-font-scale, 1));
     background: #ffffff;
-    line-height: 1.32;
+    line-height: 1.2;
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 2px;
+    overflow: hidden;
 }
 
 .bio-prop-line {
-    margin-bottom: 2.5px;
-    font-size: 8pt;
-    line-height: 1.28;
+    margin-bottom: 1px;
+    font-size: calc(7.8pt * var(--sheet-font-scale, 1));
+    line-height: 1.18;
 }
 
 .bio-prop-line strong {
@@ -765,22 +885,107 @@
 }
 
 .bio-section-subhead {
-    font-size: 8.5pt;
+    font-size: calc(8.2pt * var(--sheet-font-scale, 1));
     font-weight: 800;
     text-transform: uppercase;
     color: #111827;
-    margin-top: 6px;
-    margin-bottom: 3px;
+    margin-top: 4px;
+    margin-bottom: 2px;
     border-bottom: 1.5px solid #e5e7eb;
     letter-spacing: 0.5px;
 }
 
-.bio-narrative-text {
-    font-size: 8.5pt;
-    color: #374151;
-    line-height: 1.32;
-    text-align: justify;
-    white-space: pre-line;
+    .bio-narrative-text {
+        font-size: calc(8.2pt * var(--sheet-font-scale, 1));
+        color: #374151;
+        line-height: 1.22;
+        text-align: justify;
+        white-space: pre-line;
+    }
+
+/* --------------------------------------------------------------------------
+   Vollbild: Responsive Leseansicht (Smartphone / schmales Tablet im Hochformat)
+   Gilt NUR am Bildschirm; @media print stellt stets 3-Spalten DIN A4 her!
+   -------------------------------------------------------------------------- */
+@media screen {
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-a4-mode #print-sheet.preview-mode {
+        margin: 0 auto 24px auto;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode #print-sheet.preview-mode {
+        width: 100% !important;
+        max-width: 740px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 auto 24px auto !important;
+        padding: 12px 14px !important;
+        transform: none !important;
+        overflow: visible !important;
+        border-radius: 8px;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-sheet {
+        height: auto;
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-header {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px;
+        flex: 0 0 auto;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-left,
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-middle,
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-right {
+        height: auto;
+        min-height: auto;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-portrait-box {
+        max-width: 240px;
+        margin: 0 auto 4px auto;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .abilities-table {
+        height: auto;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-bio-box {
+        height: auto;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .bio-content-pad {
+        overflow: visible;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .portrait-resize-handle {
+        display: none !important;
+    }
+}
+
+@media screen and (max-width: 560px) {
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .powers-grouped-content,
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .traits-tags-columns {
+        grid-template-columns: 1fr !important;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .speed-metrics-row {
+        flex-wrap: wrap;
+    }
+
+    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .speed-metric-item {
+        min-width: 24%;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -792,6 +997,19 @@
         margin: 0;
     }
 
+    html,
+    body,
+    html.sheet-fullscreen-active,
+    body.sheet-fullscreen-active {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        overflow: visible !important;
+    }
+
     .app-header,
     .main-content,
     .modal-overlay,
@@ -799,6 +1017,10 @@
     .preview-toolbar,
     .preview-toolbar.active,
     #preview-toolbar,
+    .fullscreen-controls-bar,
+    #fullscreen-controls-bar,
+    .fullscreen-floating-restore,
+    #fullscreen-floating-restore,
     .no-print {
         display: none !important;
         visibility: hidden !important;
@@ -810,7 +1032,9 @@
     }
 
     .sheet-preview-wrapper,
+    .sheet-preview-wrapper.fullscreen-overlay,
     .sheet-zoom-stage {
+        position: static !important;
         display: block !important;
         padding: 0 !important;
         margin: 0 !important;
@@ -818,6 +1042,8 @@
         width: 100% !important;
         height: auto !important;
         border: none !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
     }
 
     #print-sheet,
@@ -828,7 +1054,7 @@
         background: #ffffff !important;
         color: #111827 !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 8.5pt;
+        font-size: calc(8.5pt * var(--sheet-font-scale, 1));
         line-height: 1.25;
         width: 210mm !important;
         height: 297mm !important;
@@ -843,14 +1069,5 @@
         overflow: hidden !important;
         page-break-after: avoid !important;
         page-break-inside: avoid !important;
-    }
-
-    body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 210mm !important;
-        height: 297mm !important;
     }
 }
