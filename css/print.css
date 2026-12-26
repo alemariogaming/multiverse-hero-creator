@@ -82,6 +82,7 @@
     position: relative;
     display: grid;
     grid-template-columns: var(--col-1-fr, 27fr) var(--col-2-fr, 39fr) var(--col-3-fr, 34fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 8px;
     width: 100%;
     flex: 1;
@@ -150,10 +151,12 @@
 .col-left {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 2px;
     height: 100%;
     min-height: 0;
     min-width: 0;
+    overflow: hidden;
 }
 
 .official-portrait-box {
@@ -168,7 +171,7 @@
     justify-content: center;
     overflow: hidden;
     position: relative;
-    margin-bottom: 5px;
+    margin-bottom: 0;
     box-sizing: border-box;
     flex-shrink: 0;
     cursor: pointer;
@@ -216,11 +219,17 @@
     border: 2px solid #b91c1c;
     border-radius: 4px;
     overflow: hidden;
-    margin-bottom: 6px;
+    margin-bottom: 0;
     flex: 1.25;
     display: flex;
     flex-direction: column;
     min-height: 0;
+}
+
+.official-abilities-box.has-custom-height {
+    flex: 0 0 auto;
+    height: var(--abilities-box-height);
+    max-height: var(--abilities-box-height);
 }
 
 .abilities-header-bar {
@@ -440,16 +449,51 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
+    gap: 2px;
     height: 100%;
     min-height: 0;
     min-width: 0;
+    overflow: hidden;
 }
 
 .profile-badges-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
-    margin-bottom: 5px;
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+
+.profile-badges-grid.has-custom-height {
+    height: var(--badges-box-height);
+    max-height: var(--badges-box-height);
+    grid-auto-rows: minmax(0, 1fr);
+}
+
+.speed-panel-box.has-custom-height {
+    height: var(--speed-box-height);
+    max-height: var(--speed-box-height);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.speed-panel-box.has-custom-height .speed-metrics-row {
+    flex: 1;
+}
+
+.official-initiative-box {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px;
+}
+
+.official-initiative-box.has-custom-height {
+    height: var(--initiative-box-height);
+    max-height: var(--initiative-box-height);
 }
 
 .badge-card {
@@ -913,10 +957,11 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 5px;
+    gap: 2px;
     height: 100%;
     min-height: 0;
     min-width: 0;
+    overflow: hidden;
 }
 
 .official-bio-box {

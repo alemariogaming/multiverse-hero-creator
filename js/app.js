@@ -2412,16 +2412,30 @@ document.addEventListener('DOMContentLoaded', () => {
         const ph = (character.portrait && character.portrait.height) ? character.portrait.height : 125;
         const pfit = (character.portrait && character.portrait.fit) ? character.portrait.fit : 'cover';
         const pUrl = (character.portrait && character.portrait.url) ? sanitizeImageUrl(character.portrait.url) : '';
-        const layout = character.sheetLayout || { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+        const layout = character.sheetLayout || { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null, boxHeights: {} };
         const colW = (Array.isArray(layout.colWidths) && layout.colWidths.length === 3) ? layout.colWidths : [27, 39, 34];
-        const traitsHStyle = (layout.traitsHeight && Number(layout.traitsHeight) > 0) ? `--traits-box-height: ${Math.round(Number(layout.traitsHeight))}px;` : '';
-        const overflowHStyle = (layout.overflowHeight && Number(layout.overflowHeight) > 0) ? `--powers-overflow-max-h: ${Math.round(Number(layout.overflowHeight))}px;` : '';
-        const traitsCustomClass = (layout.traitsHeight && Number(layout.traitsHeight) > 0) ? 'has-custom-height' : '';
+        const bh = (layout.boxHeights && typeof layout.boxHeights === 'object') ? layout.boxHeights : {};
+        const traitsHVal = bh.traits || layout.traitsHeight || null;
+        const overflowHVal = bh.overflow || layout.overflowHeight || null;
+
+        const abilitiesHStyle = (bh.abilities && Number(bh.abilities) > 0) ? `--abilities-box-height: ${Math.round(Number(bh.abilities))}px;` : '';
+        const badgesHStyle = (bh.badges && Number(bh.badges) > 0) ? `--badges-box-height: ${Math.round(Number(bh.badges))}px;` : '';
+        const speedHStyle = (bh.speed && Number(bh.speed) > 0) ? `--speed-box-height: ${Math.round(Number(bh.speed))}px;` : '';
+        const initHStyle = (bh.initiative && Number(bh.initiative) > 0) ? `--initiative-box-height: ${Math.round(Number(bh.initiative))}px;` : '';
+        const traitsHStyle = (traitsHVal && Number(traitsHVal) > 0) ? `--traits-box-height: ${Math.round(Number(traitsHVal))}px;` : '';
+        const overflowHStyle = (overflowHVal && Number(overflowHVal) > 0) ? `--powers-overflow-max-h: ${Math.round(Number(overflowHVal))}px;` : '';
+
+        const abilitiesCustomClass = (bh.abilities && Number(bh.abilities) > 0) ? 'has-custom-height' : '';
+        const badgesCustomClass = (bh.badges && Number(bh.badges) > 0) ? 'has-custom-height' : '';
+        const speedCustomClass = (bh.speed && Number(bh.speed) > 0) ? 'has-custom-height' : '';
+        const initCustomClass = (bh.initiative && Number(bh.initiative) > 0) ? 'has-custom-height' : '';
+        const traitsCustomClass = (traitsHVal && Number(traitsHVal) > 0) ? 'has-custom-height' : '';
+        const rowHint = escapeHtml(i18nText('sheet_drag_row_hint', null, 'Ziehen, um Bereichshöhe anzupassen'));
 
         elements.printSheet.style.setProperty('--sheet-font-scale', String(sheetFontScale));
 
         elements.printSheet.innerHTML = `
-            <div class="official-sheet" style="--col-left-width: ${pw}px; --portrait-height: ${ph}px; --portrait-fit: ${pfit}; --col-1-fr: ${colW[0]}fr; --col-2-fr: ${colW[1]}fr; --col-3-fr: ${colW[2]}fr; ${traitsHStyle} ${overflowHStyle}">
+            <div class="official-sheet" style="--col-left-width: ${pw}px; --portrait-height: ${ph}px; --portrait-fit: ${pfit}; --col-1-fr: ${colW[0]}fr; --col-2-fr: ${colW[1]}fr; --col-3-fr: ${colW[2]}fr; ${abilitiesHStyle} ${badgesHStyle} ${speedHStyle} ${initHStyle} ${traitsHStyle} ${overflowHStyle}">
                 <!-- Kopfzeile -->
                 <div class="official-header">
                     <div class="official-char-title">${escapeHtml(character.name || 'NEW HERO')}</div>
@@ -2459,7 +2473,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
 
                         <!-- ABILITIES TABELLE (3 Spalten wie im Original) -->
-                        <div class="official-abilities-box">
+                        <div class="sheet-row-resizer no-print" data-row-resizer="portrait" title="${rowHint}"></div>
+                        <div class="official-abilities-box ${abilitiesCustomClass}">
                             <div class="abilities-header-bar">ABILITIES</div>
                             <table class="abilities-table">
                                 <thead>
@@ -2521,6 +2536,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </tbody>
                             </table>
                         </div>
+
+                        <div class="sheet-row-resizer no-print" data-row-resizer="abilities" title="${rowHint}"></div>
 
                         <!-- DAMAGE BOX (Exakt wie im offiziellen Core Rulebook) -->
                         <div class="official-damage-box">
@@ -2585,7 +2602,7 @@ document.addEventListener('DOMContentLoaded', () => {
                          ============================================== -->
                     <div class="col-middle">
                         <!-- Top Badges Raster -->
-                        <div class="profile-badges-grid">
+                        <div class="profile-badges-grid ${badgesCustomClass}">
                             <!-- Rank -->
                             <div class="badge-card">
                                 <div class="badge-card-title">RANK</div>
@@ -2608,14 +2625,22 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="badge-card-value">${derived.maxFocus}</div>
                                 <div class="badge-card-sub">DAMAGE REDUCTION: ${escapeHtml((derived.damageReduction && derived.damageReduction.focus) || character.damageReductionFocus || '—')}</div>
                             </div>
-                            <!-- Prominentes Speed Panel -->
-                            ${speedPanelHtml}
-                            <!-- Initiative Modifier -->
-                            <div class="badge-card" style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 4px 10px;">
-                                <span class="badge-card-title" style="margin: 0; border: none; font-size: 7.2pt;">INITIATIVE MODIFIER</span>
-                                <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c;">${derived.initiative.text}</span>
-                            </div>
                         </div>
+
+                        <div class="sheet-row-resizer no-print" data-row-resizer="badges" title="${rowHint}"></div>
+
+                        <!-- Prominentes Speed Panel -->
+                        ${speedPanelHtml.replace('class="speed-panel-box', `class="speed-panel-box ${speedCustomClass}`)}
+
+                        <div class="sheet-row-resizer no-print" data-row-resizer="speed" title="${rowHint}"></div>
+
+                        <!-- Initiative Modifier -->
+                        <div class="badge-card official-initiative-box ${initCustomClass}">
+                            <span class="badge-card-title" style="margin: 0; border: none; font-size: 7.2pt;">INITIATIVE MODIFIER</span>
+                            <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c;">${derived.initiative.text}</span>
+                        </div>
+
+                        <div class="sheet-row-resizer no-print" data-row-resizer="initiative" title="${rowHint}"></div>
 
                         <!-- TRAITS & TAGS (Nebeneinander wie im Buch) -->
                         <div class="official-traits-tags-box ${traitsCustomClass}">
@@ -2899,7 +2924,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!sheet || !grid) return;
 
         if (!character.sheetLayout || typeof character.sheetLayout !== 'object') {
-            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null, boxHeights: {} };
         }
         const layout = character.sheetLayout;
         if (!Array.isArray(layout.colWidths) || layout.colWidths.length !== 3) {
@@ -2944,6 +2969,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const d2 = grid.querySelector('.sheet-col-resizer[data-divider="2"]');
                     if (d1) d1.style.left = `${layout.colWidths[0]}%`;
                     if (d2) d2.style.left = `${layout.colWidths[0] + layout.colWidths[1]}%`;
+                    if (divider === 1) {
+                        const newPortraitW = Math.max(150, Math.min(270, Math.round((layout.colWidths[0] / 100) * gridWidth)));
+                        if (!character.portrait) character.portrait = {};
+                        character.portrait.width = newPortraitW;
+                        sheet.style.setProperty('--col-left-width', `${newPortraitW}px`);
+                        updatePortraitControls();
+                    }
                 };
 
                 const onUp = (ue) => {
@@ -2962,7 +2994,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Vertikale Bereichs-Teiler (Traits <-> Powers, Bio <-> Powers Overflow)
+        // Vertikale Bereichs-Teiler in allen 3 Spalten
+        if (!layout.boxHeights || typeof layout.boxHeights !== 'object') {
+            layout.boxHeights = {};
+        }
         grid.querySelectorAll('.sheet-row-resizer').forEach(resizer => {
             if (resizer.dataset.bound === '1') return;
             resizer.dataset.bound = '1';
@@ -2971,26 +3006,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.stopPropagation();
                 const targetType = resizer.dataset.rowResizer;
                 const startY = e.clientY;
+                const portraitBox = grid.querySelector('.official-portrait-box');
+                const abilitiesBox = grid.querySelector('.official-abilities-box');
+                const badgesBox = grid.querySelector('.profile-badges-grid');
+                const speedBox = grid.querySelector('.speed-panel-box');
+                const initBox = grid.querySelector('.official-initiative-box');
                 const traitsBox = grid.querySelector('.official-traits-tags-box');
                 const overflowBox = grid.querySelector('.official-powers-overflow-box');
-                const startH = targetType === 'traits'
-                    ? (traitsBox ? traitsBox.getBoundingClientRect().height / (currentSheetScale || 1) : 120)
-                    : (overflowBox ? overflowBox.getBoundingClientRect().height / (currentSheetScale || 1) : 180);
+
+                const boxMap = {
+                    portrait:   { el: portraitBox,  min: 60, max: 250 },
+                    abilities:  { el: abilitiesBox, min: 170, max: 520, cssVar: '--abilities-box-height' },
+                    badges:     { el: badgesBox,    min: 68, max: 220, cssVar: '--badges-box-height' },
+                    speed:      { el: speedBox,     min: 38, max: 140, cssVar: '--speed-box-height' },
+                    initiative: { el: initBox,      min: 24, max: 90,  cssVar: '--initiative-box-height' },
+                    traits:     { el: traitsBox,    min: 58, max: 420, cssVar: '--traits-box-height' },
+                    overflow:   { el: overflowBox,  min: 70, max: 620, cssVar: '--powers-overflow-max-h', invert: true }
+                };
+                const cfg = boxMap[targetType];
+                if (!cfg || !cfg.el) return;
+                const startH = cfg.el.getBoundingClientRect().height / (currentSheetScale || 1);
                 resizer.classList.add('dragging');
                 try { resizer.setPointerCapture(e.pointerId); } catch (err) {}
 
                 const onMove = (me) => {
                     me.preventDefault();
                     const dy = (me.clientY - startY) / (currentSheetScale || 1);
-                    if (targetType === 'traits' && traitsBox) {
-                        const nextH = Math.max(58, Math.min(420, Math.round(startH + dy)));
-                        layout.traitsHeight = nextH;
-                        traitsBox.classList.add('has-custom-height');
-                        sheet.style.setProperty('--traits-box-height', `${nextH}px`);
-                    } else if (targetType === 'overflow' && overflowBox) {
-                        const nextH = Math.max(70, Math.min(620, Math.round(startH - dy)));
-                        layout.overflowHeight = nextH;
-                        sheet.style.setProperty('--powers-overflow-max-h', `${nextH}px`);
+                    const rawNext = cfg.invert ? (startH - dy) : (startH + dy);
+                    const nextH = Math.max(cfg.min, Math.min(cfg.max, Math.round(rawNext)));
+                    if (targetType === 'portrait') {
+                        const pw = (character.portrait && character.portrait.width) ? character.portrait.width : 200;
+                        setPortraitDimensions(pw, nextH, true, false);
+                    } else {
+                        layout.boxHeights[targetType] = nextH;
+                        if (targetType === 'traits') layout.traitsHeight = nextH;
+                        if (targetType === 'overflow') layout.overflowHeight = nextH;
+                        if (targetType !== 'overflow') cfg.el.classList.add('has-custom-height');
+                        sheet.style.setProperty(cfg.cssVar, `${nextH}px`);
                     }
                 };
 
@@ -3050,6 +3102,32 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sheet) {
             sheet.style.setProperty('--col-left-width', `${w}px`);
             sheet.style.setProperty('--portrait-height', `${h}px`);
+
+            const grid = sheet.querySelector('.official-grid');
+            const gridWidth = (grid && grid.clientWidth > 200) ? grid.clientWidth : 720;
+            if (!character.sheetLayout || typeof character.sheetLayout !== 'object') {
+                character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null, boxHeights: {} };
+            }
+            const colW = Array.isArray(character.sheetLayout.colWidths) && character.sheetLayout.colWidths.length === 3
+                ? [...character.sheetLayout.colWidths]
+                : [27, 39, 34];
+            const newW0 = Math.max(18, Math.min(48, Math.round((w / gridWidth) * 1000) / 10));
+            const remaining = 100 - newW0;
+            const prevRest = colW[1] + colW[2];
+            const ratio1 = prevRest > 0 ? (colW[1] / prevRest) : (39 / 73);
+            let newW1 = Math.max(18, Math.min(remaining - 18, Math.round(remaining * ratio1 * 10) / 10));
+            let newW2 = Math.round((remaining - newW1) * 10) / 10;
+            character.sheetLayout.colWidths = [newW0, newW1, newW2];
+
+            sheet.style.setProperty('--col-1-fr', `${newW0}fr`);
+            sheet.style.setProperty('--col-2-fr', `${newW1}fr`);
+            sheet.style.setProperty('--col-3-fr', `${newW2}fr`);
+            if (grid) {
+                const d1 = grid.querySelector('.sheet-col-resizer[data-divider="1"]');
+                const d2 = grid.querySelector('.sheet-col-resizer[data-divider="2"]');
+                if (d1) d1.style.left = `${newW0}%`;
+                if (d2) d2.style.left = `${newW0 + newW1}%`;
+            }
         }
 
         if (persist) {
@@ -3242,7 +3320,7 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.btnResetPortraitSize.addEventListener('click', () => {
             if (!character.portrait) character.portrait = {};
             character.portrait.fit = 'cover';
-            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null };
+            character.sheetLayout = { colWidths: [27, 39, 34], traitsHeight: null, overflowHeight: null, boxHeights: {} };
             setPortraitDimensions(200, 125, true, true);
             updatePrintSheet();
             showToast((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('toast_portrait_reset') : "Standardgröße wiederhergestellt (200 × 125 px).");
