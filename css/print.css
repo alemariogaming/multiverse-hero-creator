@@ -7,6 +7,7 @@
 #print-sheet {
     display: none;
     --sheet-font-scale: 1;
+    --box-font-scale: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -249,7 +250,7 @@
     width: 100%;
     height: 100%;
     border-collapse: collapse;
-    font-size: calc(8pt * var(--sheet-font-scale, 1));
+    font-size: calc(8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     text-align: center;
     flex: 1;
     min-height: 0;
@@ -262,7 +263,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     padding: 3.5px 2px;
-    font-size: calc(6pt * var(--sheet-font-scale, 1));
+    font-size: calc(6pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 700;
     text-transform: uppercase;
     line-height: 1.1;
@@ -313,6 +314,8 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    min-width: 0;
 }
 
 .damage-header-bar {
@@ -321,7 +324,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 8.5pt;
+    font-size: calc(8.5pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 700;
     padding: 2.5px 6px;
     text-transform: uppercase;
@@ -333,13 +336,14 @@
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    padding: 3px 4px;
+    padding: 2.5px 4px;
     border-bottom: 1.5px solid #ffffff;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 3px;
     flex: 1;
+    min-height: 0;
     min-width: 0;
     overflow: hidden;
     box-sizing: border-box;
@@ -350,10 +354,10 @@
 }
 
 .damage-type-pill {
-    font-size: clamp(5.5pt, calc(6.5pt * var(--sheet-font-scale, 1)), 8pt);
+    font-size: calc(6.5pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     text-transform: uppercase;
-    width: 24px;
+    width: calc(22px * var(--box-font-scale, 1));
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     text-align: center;
@@ -375,12 +379,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     flex: 1.25;
     min-width: 0;
     white-space: nowrap;
-    height: 80%;
+    height: 82%;
     box-sizing: border-box;
+    overflow: hidden;
 }
 
 .damage-mult-card span.marvel-die-badge {
@@ -389,7 +394,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: clamp(5.2pt, calc(6.4pt * var(--sheet-font-scale, 1)), 7.6pt);
+    font-size: calc(6.4pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     padding: 1px 2.5px;
     border-radius: 2px;
@@ -399,7 +404,7 @@
 }
 
 .damage-mult-val {
-    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
+    font-size: calc(10.5pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     color: #111827;
     white-space: nowrap;
@@ -410,7 +415,7 @@
 
 .damage-plus-symbol {
     color: #ffffff;
-    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
+    font-size: calc(10.5pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 900;
     flex-shrink: 0;
     width: 9px;
@@ -431,12 +436,13 @@
     flex: 0.85;
     min-width: 0;
     white-space: nowrap;
-    height: 80%;
+    height: 82%;
     box-sizing: border-box;
+    overflow: hidden;
 }
 
 .damage-score-val {
-    font-size: clamp(8.5pt, calc(10.5pt * var(--sheet-font-scale, 1)), 12.5pt);
+    font-size: calc(10.5pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     color: #111827;
     line-height: 1;
@@ -470,7 +476,7 @@
     grid-auto-rows: minmax(0, 1fr);
 }
 
-.speed-panel-box.has-custom-height {
+.official-speed-panel.has-custom-height {
     height: var(--speed-box-height);
     max-height: var(--speed-box-height);
     flex-shrink: 0;
@@ -479,8 +485,9 @@
     overflow: hidden;
 }
 
-.speed-panel-box.has-custom-height .speed-metrics-row {
+.official-speed-panel.has-custom-height .speed-metrics-row {
     flex: 1;
+    min-height: 0;
 }
 
 .official-initiative-box {
@@ -488,7 +495,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 4px 10px;
+    padding: 3px 10px;
+    overflow: hidden;
 }
 
 .official-initiative-box.has-custom-height {
@@ -496,12 +504,40 @@
     max-height: var(--initiative-box-height);
 }
 
+.official-initiative-box .badge-card-title {
+    font-size: calc(7.2pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1)) !important;
+}
+
+.official-initiative-box .badge-card-value {
+    font-size: calc(14pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1)) !important;
+}
+
+.profile-badges-grid .badge-card-title {
+    font-size: calc(6.8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
+}
+
+.profile-badges-grid .badge-card-value {
+    font-size: calc(15pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
+}
+
+.profile-badges-grid .badge-card-sub {
+    font-size: calc(5.6pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
+    line-height: 1.08;
+    overflow-wrap: break-word;
+}
+
 .badge-card {
     border: 2px solid #b91c1c;
     border-radius: 4px;
-    padding: 3px 5px;
+    padding: 2px 4px;
     text-align: center;
     background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .badge-card-title {
@@ -535,7 +571,8 @@
     border-radius: 4px;
     background: #ffffff;
     overflow: hidden;
-    margin-bottom: 2px;
+    margin-bottom: 0;
+    flex-shrink: 0;
 }
 
 .speed-panel-header {
@@ -543,7 +580,7 @@
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    font-size: 6.8pt;
+    font-size: calc(6.8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 700;
     letter-spacing: 0.8px;
     padding: 1.5px 6px;
@@ -562,11 +599,12 @@
 .speed-metric-item {
     flex: 1;
     text-align: center;
-    padding: 2.5px 2px;
+    padding: 2px 2px;
     border-right: 1px solid #f1f5f9;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    min-width: 0;
 }
 
 .speed-metric-item:last-child {
@@ -574,7 +612,7 @@
 }
 
 .speed-metric-label {
-    font-size: 5.4pt;
+    font-size: calc(5.4pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 700;
     color: #64748b;
     text-transform: uppercase;
@@ -583,7 +621,7 @@
 }
 
 .speed-metric-val {
-    font-size: 13pt;
+    font-size: calc(13pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     color: #111827;
     line-height: 1.1;
@@ -648,6 +686,7 @@
 }
 
 .tt-list li {
+    font-size: calc(7.6pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     margin-bottom: 1.5px;
     padding-left: 8px;
     position: relative;
@@ -1028,7 +1067,7 @@
 
 .bio-prop-line {
     margin-bottom: 1px;
-    font-size: calc(7.8pt * var(--sheet-font-scale, 1));
+    font-size: calc(7.8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     line-height: 1.18;
     min-width: 0;
     overflow-wrap: break-word;
@@ -1040,7 +1079,7 @@
 }
 
 .bio-section-subhead {
-    font-size: calc(8.2pt * var(--sheet-font-scale, 1));
+    font-size: calc(8.2pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     font-weight: 800;
     text-transform: uppercase;
     color: #111827;
@@ -1051,7 +1090,7 @@
 }
 
     .bio-narrative-text {
-        font-size: calc(8.2pt * var(--sheet-font-scale, 1));
+        font-size: calc(8.2pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
         color: #374151;
         line-height: 1.22;
         text-align: left;

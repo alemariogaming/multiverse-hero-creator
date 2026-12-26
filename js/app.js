@@ -2630,7 +2630,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="sheet-row-resizer no-print" data-row-resizer="badges" title="${rowHint}"></div>
 
                         <!-- Prominentes Speed Panel -->
-                        ${speedPanelHtml.replace('class="speed-panel-box', `class="speed-panel-box ${speedCustomClass}`)}
+                        ${speedPanelHtml.replace('class="official-speed-panel', `class="official-speed-panel ${speedCustomClass}`)}
 
                         <div class="sheet-row-resizer no-print" data-row-resizer="speed" title="${rowHint}"></div>
 
@@ -2813,9 +2813,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         updatePortraitControls();
         balancePowersOverflow(showPowerDescriptions, denseModeClass);
+        autoFitSheetBoxFonts();
         initSheetLayoutResizers();
         requestAnimationFrame(() => {
             balancePowersOverflow(showPowerDescriptions, denseModeClass);
+            autoFitSheetBoxFonts();
             initSheetLayoutResizers();
             checkPrintOverflow();
         });
@@ -2823,6 +2825,47 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             console.error("Fehler beim Aktualisieren des Druckbogens:", err);
         }
+    }
+
+    function autoFitBoxElement(boxEl, innerTargets = null) {
+        if (!boxEl || boxEl.clientHeight <= 0 || boxEl.clientWidth <= 0) return;
+        const targets = Array.isArray(innerTargets)
+            ? innerTargets.filter(Boolean)
+            : [innerTargets || boxEl];
+        boxEl.style.setProperty('--box-font-scale', '1');
+        const fits = () => targets.every(t =>
+            (t.scrollHeight <= t.clientHeight + 1) && (t.scrollWidth <= t.clientWidth + 1)
+        );
+        if (fits()) return;
+        const steps = [0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.56];
+        for (const s of steps) {
+            boxEl.style.setProperty('--box-font-scale', String(s));
+            if (fits()) break;
+        }
+    }
+
+    function autoFitSheetBoxFonts() {
+        if (!elements.printSheet) return;
+        const wrapper = elements.printSheet.closest('.sheet-preview-wrapper');
+        if (wrapper && wrapper.classList.contains('fullscreen-responsive-mode')) return;
+        const sheet = elements.printSheet.querySelector('.official-sheet');
+        if (!sheet) return;
+
+        autoFitBoxElement(sheet.querySelector('.official-abilities-box'));
+        const dmgBox = sheet.querySelector('.official-damage-box');
+        if (dmgBox) {
+            autoFitBoxElement(dmgBox, [dmgBox, ...dmgBox.querySelectorAll('.damage-mult-card, .damage-score-card')]);
+        }
+        const badgesGrid = sheet.querySelector('.profile-badges-grid');
+        if (badgesGrid) {
+            autoFitBoxElement(badgesGrid, [badgesGrid, ...badgesGrid.querySelectorAll('.badge-card')]);
+        }
+        autoFitBoxElement(sheet.querySelector('.official-speed-panel'));
+        autoFitBoxElement(sheet.querySelector('.official-initiative-box'));
+        const traitsBox = sheet.querySelector('.official-traits-tags-box');
+        if (traitsBox) autoFitBoxElement(traitsBox, traitsBox.querySelector('.traits-tags-columns') || traitsBox);
+        const bioBox = sheet.querySelector('.official-bio-box');
+        if (bioBox) autoFitBoxElement(bioBox, bioBox.querySelector('.bio-content-pad') || bioBox);
     }
 
     function balancePowersOverflow(showPowerDescriptions, denseModeClass) {
@@ -2976,6 +3019,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         sheet.style.setProperty('--col-left-width', `${newPortraitW}px`);
                         updatePortraitControls();
                     }
+                    autoFitSheetBoxFonts();
                 };
 
                 const onUp = (ue) => {
@@ -3009,18 +3053,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const portraitBox = grid.querySelector('.official-portrait-box');
                 const abilitiesBox = grid.querySelector('.official-abilities-box');
                 const badgesBox = grid.querySelector('.profile-badges-grid');
-                const speedBox = grid.querySelector('.speed-panel-box');
+                const speedBox = grid.querySelector('.official-speed-panel');
                 const initBox = grid.querySelector('.official-initiative-box');
                 const traitsBox = grid.querySelector('.official-traits-tags-box');
                 const overflowBox = grid.querySelector('.official-powers-overflow-box');
 
                 const boxMap = {
                     portrait:   { el: portraitBox,  min: 60, max: 250 },
-                    abilities:  { el: abilitiesBox, min: 170, max: 520, cssVar: '--abilities-box-height' },
-                    badges:     { el: badgesBox,    min: 68, max: 220, cssVar: '--badges-box-height' },
-                    speed:      { el: speedBox,     min: 38, max: 140, cssVar: '--speed-box-height' },
-                    initiative: { el: initBox,      min: 24, max: 90,  cssVar: '--initiative-box-height' },
-                    traits:     { el: traitsBox,    min: 58, max: 420, cssVar: '--traits-box-height' },
+                    abilities:  { el: abilitiesBox, min: 150, max: 520, cssVar: '--abilities-box-height' },
+                    badges:     { el: badgesBox,    min: 58, max: 220, cssVar: '--badges-box-height' },
+                    speed:      { el: speedBox,     min: 34, max: 140, cssVar: '--speed-box-height' },
+                    initiative: { el: initBox,      min: 20, max: 90,  cssVar: '--initiative-box-height' },
+                    traits:     { el: traitsBox,    min: 52, max: 420, cssVar: '--traits-box-height' },
                     overflow:   { el: overflowBox,  min: 70, max: 620, cssVar: '--powers-overflow-max-h', invert: true }
                 };
                 const cfg = boxMap[targetType];
@@ -3044,6 +3088,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (targetType !== 'overflow') cfg.el.classList.add('has-custom-height');
                         sheet.style.setProperty(cfg.cssVar, `${nextH}px`);
                     }
+                    autoFitSheetBoxFonts();
                 };
 
                 const onUp = (ue) => {
