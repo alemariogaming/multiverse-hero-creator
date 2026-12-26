@@ -2637,7 +2637,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <!-- Initiative Modifier -->
                         <div class="badge-card official-initiative-box ${initCustomClass}">
                             <span class="badge-card-title" style="margin: 0; border: none; font-size: 7.2pt;">INITIATIVE MODIFIER</span>
-                            <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c; line-height: 1.05;">${derived.initiative.text}</span>
+                            <span class="badge-card-value" style="font-size: 14pt; color: #b91c1c;">${derived.initiative.text}</span>
                         </div>
 
                         <div class="sheet-row-resizer no-print" data-row-resizer="initiative" title="${rowHint}"></div>
@@ -2700,19 +2700,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
                                 <!-- HISTORY -->
                                 <div class="bio-section-subhead">HISTORY</div>
-                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1) * var(--box-font-scale, 1)); line-height: ${bioLineHeight};">
                                     ${escapeHtml(historyFormatted || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_history') : 'Keine Vorgeschichte hinterlegt.'))}
                                 </div>
 
                                 <!-- PERSONALITY -->
                                 <div class="bio-section-subhead">PERSONALITY</div>
-                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1) * var(--box-font-scale, 1)); line-height: ${bioLineHeight};">
                                     ${escapeHtml(personalityFormatted || ((typeof MMRPG_I18N !== 'undefined') ? MMRPG_I18N.t('sheet_empty_personality') : 'Keine Persönlichkeitsnotizen hinterlegt.'))}
                                 </div>
                                 ${notesFormatted ? `
                                 <!-- NOTES -->
                                 <div class="bio-section-subhead">${escapeHtml(i18nText('sheet_notes_heading', null, 'NOTES'))}</div>
-                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1)); line-height: ${bioLineHeight};">
+                                <div class="bio-narrative-text" style="font-size: calc(${bioFontSize} * var(--sheet-font-scale, 1) * var(--box-font-scale, 1)); line-height: ${bioLineHeight};">
                                     ${escapeHtml(notesFormatted)}
                                 </div>
                                 ` : ''}
@@ -2864,6 +2864,9 @@ document.addEventListener('DOMContentLoaded', () => {
         autoFitBoxElement(sheet.querySelector('.official-initiative-box'));
         const traitsBox = sheet.querySelector('.official-traits-tags-box');
         if (traitsBox) autoFitBoxElement(traitsBox, traitsBox.querySelector('.traits-tags-columns') || traitsBox);
+        sheet.querySelectorAll('.official-powers-box').forEach(pBox => {
+            autoFitBoxElement(pBox, pBox.querySelector('.powers-grouped-content') || pBox);
+        });
         const bioBox = sheet.querySelector('.official-bio-box');
         if (bioBox) autoFitBoxElement(bioBox, bioBox.querySelector('.bio-content-pad') || bioBox);
     }
