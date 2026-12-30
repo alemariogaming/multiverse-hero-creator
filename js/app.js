@@ -323,7 +323,6 @@ document.addEventListener('DOMContentLoaded', () => {
         fullscreenFloatingRestore: document.getElementById('fullscreen-floating-restore'),
         btnExitFullscreen: document.getElementById('btn-exit-fullscreen'),
         btnFsExitFloating: document.getElementById('btn-fs-exit-floating'),
-        btnFsLayoutToggle: document.getElementById('btn-fs-layout-toggle'),
         fsZoomControls: document.getElementById('fs-zoom-controls'),
         btnFsZoomFit: document.getElementById('btn-fs-zoom-fit'),
         btnFsZoomOut: document.getElementById('btn-fs-zoom-out'),
@@ -2837,7 +2836,7 @@ document.addEventListener('DOMContentLoaded', () => {
             (t.scrollHeight <= t.clientHeight + 1) && (t.scrollWidth <= t.clientWidth + 1)
         );
         if (fits()) return;
-        const steps = [0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.56];
+        const steps = [0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.56, 0.50, 0.44];
         for (const s of steps) {
             boxEl.style.setProperty('--box-font-scale', String(s));
             if (fits()) break;
@@ -2846,8 +2845,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function autoFitSheetBoxFonts() {
         if (!elements.printSheet) return;
-        const wrapper = elements.printSheet.closest('.sheet-preview-wrapper');
-        if (wrapper && wrapper.classList.contains('fullscreen-responsive-mode')) return;
         const sheet = elements.printSheet.querySelector('.official-sheet');
         if (!sheet) return;
 
@@ -2863,18 +2860,16 @@ document.addEventListener('DOMContentLoaded', () => {
         autoFitBoxElement(sheet.querySelector('.official-speed-panel'));
         autoFitBoxElement(sheet.querySelector('.official-initiative-box'));
         const traitsBox = sheet.querySelector('.official-traits-tags-box');
-        if (traitsBox) autoFitBoxElement(traitsBox, traitsBox.querySelector('.traits-tags-columns') || traitsBox);
+        if (traitsBox) autoFitBoxElement(traitsBox, [traitsBox, traitsBox.querySelector('.traits-tags-columns')]);
         sheet.querySelectorAll('.official-powers-box').forEach(pBox => {
-            autoFitBoxElement(pBox, pBox.querySelector('.powers-grouped-content') || pBox);
+            autoFitBoxElement(pBox, [pBox, pBox.querySelector('.powers-grouped-content')]);
         });
         const bioBox = sheet.querySelector('.official-bio-box');
-        if (bioBox) autoFitBoxElement(bioBox, bioBox.querySelector('.bio-content-pad') || bioBox);
+        if (bioBox) autoFitBoxElement(bioBox, [bioBox, bioBox.querySelector('.bio-content-pad')]);
     }
 
     function balancePowersOverflow(showPowerDescriptions, denseModeClass) {
         if (!elements.printSheet) return;
-        const wrapper = elements.printSheet.closest('.sheet-preview-wrapper');
-        if (wrapper && wrapper.classList.contains('fullscreen-responsive-mode')) return;
 
         const colMiddle = elements.printSheet.querySelector('.col-middle');
         const colRight = elements.printSheet.querySelector('.col-right');
@@ -3467,16 +3462,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (elements.sheetPreviewWrapper) {
             elements.sheetPreviewWrapper.classList.toggle('fs-bar-hidden', isSheetFullscreen && fullscreenBarHidden);
-            elements.sheetPreviewWrapper.classList.toggle('fullscreen-responsive-mode', isSheetFullscreen && fullscreenLayout === 'responsive');
-            elements.sheetPreviewWrapper.classList.toggle('fullscreen-a4-mode', isSheetFullscreen && fullscreenLayout === 'a4');
-        }
-        if (elements.btnFsLayoutToggle) {
-            elements.btnFsLayoutToggle.textContent = (fullscreenLayout === 'responsive')
-                ? i18nText('fs_layout_a4', null, '📄 DIN-A4-Layout')
-                : i18nText('fs_layout_responsive', null, '📱 Leseansicht');
+            elements.sheetPreviewWrapper.classList.toggle('fullscreen-a4-mode', isSheetFullscreen);
         }
         if (elements.fsZoomControls) {
-            elements.fsZoomControls.style.display = (isSheetFullscreen && fullscreenLayout === 'a4') ? 'inline-flex' : 'none';
+            elements.fsZoomControls.style.display = isSheetFullscreen ? 'inline-flex' : 'none';
         }
         if (elements.btnFsNativeToggle) {
             const supportsNative = Boolean(document.documentElement && typeof document.documentElement.requestFullscreen === 'function');
@@ -3506,16 +3495,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (isSheetFullscreen) {
             if (elements.previewZoomBar) elements.previewZoomBar.style.display = 'none';
-            if (fullscreenLayout === 'responsive') {
-                elements.printSheet.style.transform = '';
-                elements.printSheet.style.transformOrigin = '';
-                elements.printSheet.style.margin = '';
-                elements.sheetZoomStage.style.width = '';
-                elements.sheetZoomStage.style.height = '';
-                currentSheetScale = 1;
-                checkPrintOverflow();
-                return;
-            }
             const sheetW = elements.printSheet.offsetWidth || 794;
             const sheetH = elements.printSheet.offsetHeight || 1123;
             const availW = Math.max(240, (window.innerWidth || 1024) - 28);
@@ -3593,7 +3572,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fullscreenSavedScrollY = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
         fullscreenOpenedFromEditor = Boolean(elements.mainContent && elements.mainContent.style.display !== 'none');
 
-        fullscreenLayout = (window.innerWidth <= 850) ? 'responsive' : 'a4';
+        fullscreenLayout = 'a4';
         fullscreenCustomZoom = null;
         fullscreenBarHidden = false;
         isSheetFullscreen = true;
@@ -3633,7 +3612,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.documentElement) document.documentElement.classList.remove('sheet-fullscreen-active');
         if (document.body) document.body.classList.remove('sheet-fullscreen-active');
         if (elements.sheetPreviewWrapper) {
-            elements.sheetPreviewWrapper.classList.remove('fullscreen-overlay', 'fullscreen-responsive-mode', 'fullscreen-a4-mode', 'fs-bar-hidden');
+            elements.sheetPreviewWrapper.classList.remove('fullscreen-overlay', 'fullscreen-a4-mode', 'fs-bar-hidden');
         }
 
         if (fullscreenOpenedFromEditor) {
@@ -3677,18 +3656,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (elements.btnFsExitFloating) {
         elements.btnFsExitFloating.addEventListener('click', () => exitSheetFullscreen(false));
-    }
-    if (elements.btnFsLayoutToggle) {
-        elements.btnFsLayoutToggle.addEventListener('click', () => {
-            fullscreenLayout = (fullscreenLayout === 'responsive') ? 'a4' : 'responsive';
-            fullscreenCustomZoom = null;
-            if (elements.sheetPreviewWrapper) {
-                elements.sheetPreviewWrapper.scrollTop = 0;
-                elements.sheetPreviewWrapper.scrollLeft = 0;
-            }
-            updateFullscreenUI();
-            updateSheetScale();
-        });
     }
     if (elements.btnFsZoomFit) {
         elements.btnFsZoomFit.addEventListener('click', () => {

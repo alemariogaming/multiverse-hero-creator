@@ -745,8 +745,8 @@
     font-size: calc(8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     background: #ffffff;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 6px;
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -1055,10 +1055,11 @@
 
 .bio-content-pad {
     padding: 5px 7px;
-    font-size: calc(8pt * var(--sheet-font-scale, 1));
+    font-size: calc(8pt * var(--sheet-font-scale, 1) * var(--box-font-scale, 1));
     background: #ffffff;
     line-height: 1.2;
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -1102,87 +1103,11 @@
     }
 
 /* --------------------------------------------------------------------------
-   Vollbild: Responsive Leseansicht (Smartphone / schmales Tablet im Hochformat)
-   Gilt NUR am Bildschirm; @media print stellt stets 3-Spalten DIN A4 her!
+   Vollbild-Modus (DIN-A4-Layout)
    -------------------------------------------------------------------------- */
 @media screen {
     .sheet-preview-wrapper.fullscreen-overlay.fullscreen-a4-mode #print-sheet.preview-mode {
         margin: 0 auto 24px auto;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode #print-sheet.preview-mode {
-        width: 100% !important;
-        max-width: 740px !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 auto 24px auto !important;
-        padding: 12px 14px !important;
-        transform: none !important;
-        overflow: visible !important;
-        border-radius: 8px;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-sheet {
-        height: auto;
-        justify-content: flex-start;
-        gap: 10px;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-header {
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 4px;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-grid {
-        grid-template-columns: 1fr !important;
-        gap: 10px;
-        flex: 0 0 auto;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-left,
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-middle,
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .col-right {
-        height: auto;
-        min-height: auto;
-        justify-content: flex-start;
-        gap: 8px;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-portrait-box {
-        max-width: 240px;
-        margin: 0 auto 4px auto;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .abilities-table {
-        height: auto;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .official-bio-box {
-        height: auto;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .bio-content-pad {
-        overflow: visible;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .portrait-resize-handle {
-        display: none !important;
-    }
-}
-
-@media screen and (max-width: 560px) {
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .powers-grouped-content,
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .traits-tags-columns {
-        grid-template-columns: 1fr !important;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .speed-metrics-row {
-        flex-wrap: wrap;
-    }
-
-    .sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .speed-metric-item {
-        min-width: 24%;
     }
 }
 

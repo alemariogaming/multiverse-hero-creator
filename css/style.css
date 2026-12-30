@@ -2792,12 +2792,6 @@ body.sheet-fullscreen-active #sheet-overflow-warning {
     padding-top: calc(16px + env(safe-area-inset-top)) !important;
 }
 
-.sheet-preview-wrapper.fullscreen-overlay.fullscreen-responsive-mode .sheet-zoom-stage {
-    width: min(100%, 740px) !important;
-    height: auto !important;
-    margin: 0 auto !important;
-}
-
 @media (max-width: 850px) {
     /* Traits & Tags untereinander stapeln statt quetschen */
     .traits-tags-grid {
